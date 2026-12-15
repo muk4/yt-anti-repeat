@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "YT Anti-Repeat",
+  "version": "0.1.0",
+  "description": "Marks videos you have already seen in YouTube recommendations.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "action": {
+    "default_title": "YT Anti-Repeat",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>YT Anti-Repeat</title>
+    <style>
+      body {
+        margin: 0;
+        min-width: 220px;
+        padding: 14px;
+        font: 13px/1.4 system-ui, sans-serif;
+      }
+      label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+      }
+      p {
+        margin: 10px 0 0;
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <label>
+      <input id="enabled" type="checkbox" />
+      Mark already seen videos
+    </label>
+    <p id="status">Loading…</p>
+    <script src="popup.js"></script>
+  </body>
+</html>
