@@ -4,7 +4,7 @@ Dodatek do przeglądarki, który pilnuje, żeby algorytm YouTube nie puszczał w
 
 ## Skille agenta
 
-Projekt jest też poligonem dla dwóch zestawów skilli AI, na których ma być prowadzony rozwój:
+Projekt rozwija się z użyciem dwóch zestawów skilli AI:
 
-- [mattpocock/skills](https://github.com/mattpocock/skills) — inżynierskie skille (m.in. `tdd`, `code-review`, `to-spec`, `triage`, `wayfinder`). Zainstalowane w `.agents/skills`, wersje w `skills-lock.json`, konfiguracja repo w `AGENTS.md` i `docs/agents/`.
-- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) — skille projektowania interfejsów. Zainstalowane w `.opencode/skills/impeccable`, wywoływane komendą `/impeccable`; prawda o produkcie w `PRODUCT.md`.
+- [mattpocock/skills](https://github.com/mattpocock/skills) — skille inżynierskie: spec, TDD, review, triage.
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) — skille projektowania interfejsów: kształt, audyt, dopracowanie.
