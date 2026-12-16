@@ -1,8 +1,8 @@
 # yt-anti-repeat
 
-Rozszerzenie do Brave/Chromium (Manifest V3), które pilnuje, żeby algorytm YouTube nie zapętlał tej samej muzyki: oznacza powtórki w rekomendacjach i docelowo ogranicza je regułami powtarzalności.
+Rozszerzenie do Brave/Chromium (Manifest V3), które pilnuje, żeby algorytm YouTube nie zapętlał tej samej muzyki: docelowo samo pomija utwory już słyszane według reguł powtarzalności. Na razie repo ma build, ustawienia i popup; logika decyzji wchodzi kolejnymi ticketami.
 
-- `extension/` — rozszerzenie bez build stepu, ładowane w `brave://extensions` jako unpacked.
+- `extension/src/` — źródła w TypeScripcie; build do `extension/dist/`, i to ten katalog ładuje się w `brave://extensions` jako unpacked. `npm run build`, `npm test`, `npm run verify`.
 
 ## Publiczne repo
 

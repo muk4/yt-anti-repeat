@@ -1,0 +1,22 @@
+{
+  "name": "yt-anti-repeat",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "verify": "npm run build && node scripts/verify-extension.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.43",
+    "esbuild": "^0.25.12",
+    "playwright-core": "^1.66.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

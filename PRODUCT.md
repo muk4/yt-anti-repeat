@@ -26,11 +26,9 @@ Reguły powtarzalności działające lokalnie na stronie YouTube, dopasowane do 
 
 ## Capabilities and Constraints
 
-- Obecnie: content script na `youtube.com` zbiera identyfikatory filmów z rekomendacji, pamięta je w pamięci sesji i oznacza powtórki atrybutem `data-yt-anti-repeat`; nic nie jest jeszcze ukrywane wizualnie.
-- Przełącznik on/off zapisywany w `chrome.storage.sync`; domyślnie włączony.
-- Stos: waniliowy JS bez build stepu, brak frameworka i brak zależności runtime.
-- Znane braki: brak reguły CSS dla oznaczeń, brak trwałej historii (`chrome.storage.local`), brak `MutationObserver` dla doczytywanych rekomendacji.
-- Jawnie nierozstrzygnięte: dokładne progi i zasady powtarzalności (np. „co ile utworów może wrócić ten sam kawałek”, okno czasowe, rozróżnienie tej samej piosenki od innego uploadu/okładki/wersji) — użytkownik jeszcze tego nie ustalił.
+- Obecnie: TypeScript z jawnym krokiem budowania do `extension/dist/`, który wskazuje `manifest.json`. Ustawienia (próg, cooldown, limit okna, liczba prób) są przechowywane w `chrome.storage.local`, ale popup edytuje na razie tylko przełącznik główny.
+- Brak jeszcze logiki decyzji: rozszerzenie nie wybiera ani nie pomija utworów, nie czyta stanu odtwarzacza i nie zapisuje historii.
+- Stos: TypeScript, esbuild, Vitest; brak frameworka i brak zależności runtime.
 
 ## Brand Commitments
 
@@ -45,4 +43,4 @@ Brak materiałów marketingowych, danych czy referencji wizualnych. Nie wymyśla
 - Reguła musi odpowiadać temu, co użytkownik realnie zobaczył, a nie temu, co sugeruje struktura DOM YouTube.
 - Domyślnie nie ukrywaj treści bez wiedzy użytkownika: oznaczaj jawnie, ograniczaj tylko w granicach ustawionej reguły.
 - Progi są konfigurowalne i rozbudowywalne; dopóki nie są ustalone, traktuj je jako otwarte, nie jako założenia.
-- Zero build stepu i minimalne uprawnienia: dodatek działa z plików, które można przejrzeć.
+- TypeScript z jawnym krokiem budowania do artefaktu wskazywanego przez `manifest.json`; artefakt pozostaje przeglądalny, a minimalne uprawnienia zostają.

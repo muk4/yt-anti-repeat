@@ -1,18 +1,45 @@
 # YT Anti-Repeat
 
-Stub rozszerzenia do Brave (Chromium, Manifest V3) oznaczające na YouTube filmy, które już widziałeś w rekomendacjach.
+Rozszerzenie do Brave (Chromium, Manifest V3), które docelowo samo pomija utwory już słyszane na YouTube radio. Ten etap to szkielet: TypeScript, build, testy i przechowywanie ustawień.
 
-## Stan
+## Budowanie
 
-- `background.js` — ustawia domyślną wartość `enabled` przy instalacji.
-- `content.js` — zbiera identyfikatory filmów z rekomendacji, zapamiętuje je w pamięci sesji i oznacza powtórki atrybutem `data-yt-anti-repeat`. Nie ukrywa jeszcze niczego wizualnie.
-- `popup.html` / `popup.js` — przełącznik on/off zapisywany w `chrome.storage.sync`.
+Wymaga Node.js 20+.
 
-Do zrobienia: reguła CSS dla `[data-yt-anti-repeat]`, trwała historia obejrzanych (`chrome.storage.local`), obsługa `MutationObserver` dla doczytywanych rekomendacji.
+```
+npm install
+npm run build
+```
+
+Artefakt trafia do `extension/dist/` i to ten katalog ładuje się w przeglądarce.
+
+## Testy
+
+```
+npm test
+npm run typecheck
+```
+
+## Weryfikacja w przeglądarce
+
+```
+npm run verify
+```
+
+Buduje artefakt i uruchamia Brave na osobnym, tymczasowym profilu z załadowanym `extension/dist/`, po czym sprawdza service worker, popup, przełącznik, zapis ustawień i ich trwałość po restarcie przeglądarki. Nie dotyka profilu użytkownika.
 
 ## Instalacja (Brave)
 
-1. Wejdź na `brave://extensions`.
-2. Włącz **Developer mode**.
-3. **Load unpacked** → wskaż katalog `extension/`.
-4. Otwórz YouTube i sprawdź popup.
+1. `npm run build`.
+2. Wejdź na `brave://extensions`.
+3. Włącz **Developer mode**.
+4. **Load unpacked** → wskaż `extension/dist/`.
+5. Otwórz popup i sprawdź przełącznik.
+
+## Stan
+
+- `src/shared/settings.ts` — typ `Settings`, wartości domyślne i walidacja.
+- `src/shared/storage.ts` — odczyt i zapis ustawień w `chrome.storage.local`.
+- `src/background.ts` — przy instalacji usuwa osierocony klucz `enabled` z `chrome.storage.sync` i zakłada domyślne ustawienia.
+- `src/popup.*` — przełącznik główny zapisany w ustawieniach.
+- Strona YouTube nie jest jeszcze w ogóle dotykana: brak content scriptów i logiki decyzji.
