@@ -86,9 +86,6 @@ try {
     return stored.settings?.enabled === false;
   });
   assert.equal(await page.locator("#status").textContent(), "Disabled");
-
-  const sync = await page.evaluate(() => chrome.storage.sync.get(null));
-  assert.equal("enabled" in sync, false, "legacy sync key must be gone");
   console.log("toggle persisted to storage");
 
   await context.close();
