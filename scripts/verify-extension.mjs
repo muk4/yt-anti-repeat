@@ -74,10 +74,23 @@ const assertLocaleBundles = () => {
 
 const textOfElement = (markup, elementId) => new RegExp(`id="${elementId}"[^>]*>([^<]*)<`).exec(markup)?.[1] ?? "";
 
+const textOfKey = (markup, messageKey) => new RegExp(`data-i18n="${messageKey}"[^>]*>([^<]*)<`).exec(markup)?.[1] ?? "";
+
 const assertMarkupFallback = async () => {
   const markup = await readFile(join(distDir, "popup.html"), "utf8");
+  const messageKeys = [...markup.matchAll(/data-i18n="([^"]+)"/g)].map((match) => match[1]);
 
-  assert.equal(textOfElement(markup, "enabled-label"), englishPopup.enabledLabel, "The markup fallback must match the English locale");
+  assert.ok(messageKeys.length > 0, "Popup markup must bind its text to locale keys");
+
+  for (const language of ["en", "pl"]) {
+    const messages = JSON.parse(await readFile(join(distDir, `_locales/${language}/messages.json`), "utf8"));
+
+    for (const key of messageKeys) {
+      assert.ok(key in messages, `Missing the ${key} key in the ${language} locale`);
+    }
+  }
+
+  assert.equal(textOfKey(markup, "enabledToggleLabel"), englishPopup.enabledLabel, "The markup fallback must match the English locale");
   assert.equal(textOfElement(markup, "enabled-status"), englishPopup.statusLoading, "The markup fallback must match the English locale");
 };
 
@@ -129,7 +142,7 @@ const captureScreenshot = async (page, fileName) => {
 };
 
 const assertLocalizedPopup = async (page, expectedPopup) => {
-  assert.equal(await page.locator("#enabled-label").textContent(), expectedPopup.enabledLabel);
+  assert.equal(await page.locator('[data-i18n="enabledToggleLabel"]').textContent(), expectedPopup.enabledLabel);
   assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusEnabled);
   assert.equal(await page.title(), "YT Anti-Repeat");
 };
@@ -159,7 +172,7 @@ const disableThroughPopup = async (page, expectedPopup) => {
 const assertPopupDisabled = async (page, expectedPopup) => {
   assert.equal(await page.locator("#enabled-toggle").isChecked(), false);
   assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusDisabled);
-  assert.equal(await page.locator("#enabled-label").textContent(), expectedPopup.enabledLabel);
+  assert.equal(await page.locator('[data-i18n="enabledToggleLabel"]').textContent(), expectedPopup.enabledLabel);
 };
 
 const assertNoRuntimeErrors = () => {
