@@ -1,31 +1,31 @@
 import type { Settings } from "./shared/settings";
 import { loadSettings, saveSettings } from "./shared/storage";
 
-const checkbox = document.querySelector<HTMLInputElement>("#enabled");
-const status = document.querySelector<HTMLParagraphElement>("#status");
+const enabledToggle = document.querySelector<HTMLInputElement>("#enabled");
+const enabledStatus = document.querySelector<HTMLParagraphElement>("#status");
 
-if (!checkbox || !status) {
+if (!enabledToggle || !enabledStatus) {
   throw new Error("Popup markup is missing expected elements");
 }
 
 let settings: Settings | undefined;
 
-const render = (current: Settings) => {
-  checkbox.checked = current.enabled;
-  status.textContent = current.enabled ? "Enabled" : "Disabled";
+const renderEnabledState = (current: Settings) => {
+  enabledToggle.checked = current.enabled;
+  enabledStatus.textContent = current.enabled ? "Enabled" : "Disabled";
 };
 
-checkbox.addEventListener("change", async () => {
+enabledToggle.addEventListener("change", async () => {
   if (!settings) {
     return;
   }
 
-  settings = await saveSettings({ ...settings, enabled: checkbox.checked });
-  render(settings);
+  settings = await saveSettings({ ...settings, enabled: enabledToggle.checked });
+  renderEnabledState(settings);
 });
 
 loadSettings().then((loaded) => {
   settings = loaded;
-  render(loaded);
-  checkbox.disabled = false;
+  renderEnabledState(loaded);
+  enabledToggle.disabled = false;
 });
