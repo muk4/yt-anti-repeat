@@ -22,6 +22,9 @@ const englishPopup = {
   statusLoading: "Loading...",
 };
 
+const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
+const RECORD_SKIP_MESSAGE = { kind: "yt-anti-repeat:record-skip" };
+
 const locales = [
   {
     language: "pl",
@@ -51,13 +54,23 @@ const readManifest = async () => {
   return JSON.parse(await readFile(manifestPath, "utf8"));
 };
 
-const assertNoContentScripts = (manifest) => {
-  assert.equal(manifest.content_scripts, undefined, "Extension must not inject content scripts yet");
+const assertContentScripts = (manifest) => {
+  const contentScripts = manifest.content_scripts ?? [];
+  const mainScript = contentScripts.find((entry) => entry.world === "MAIN");
+  const isolatedScript = contentScripts.find((entry) => entry.world === undefined);
+
+  assert.ok(mainScript?.js?.includes("contentMain.js"), "The MAIN content script must load in the page world");
+  assert.ok(isolatedScript?.js?.includes("contentIsolated.js"), "The isolated content script must load in the extension world");
+
+  for (const script of [mainScript, isolatedScript]) {
+    assert.ok(script.matches.includes("*://www.youtube.com/*"), "Content scripts must run on YouTube");
+    assert.equal(script.run_at, "document_start", "Content scripts must start with the document");
+  }
 };
 
 const assertLocalizedManifest = (manifest) => {
   assert.equal(manifest.default_locale, "en", "English must be the default locale");
-  assertNoContentScripts(manifest);
+  assertContentScripts(manifest);
 
   const placeholders = [manifest.name, manifest.description, manifest.action.default_title];
 
@@ -160,6 +173,36 @@ const assertDefaultSettings = async (page) => {
   });
 };
 
+const recordSkips = async (page, skipCount) => {
+  await page.evaluate(
+    async ({ message, count }) => {
+      for (let index = 0; index < count; index += 1) {
+        await chrome.runtime.sendMessage(message);
+      }
+    },
+    { message: RECORD_SKIP_MESSAGE, count: skipCount },
+  );
+
+  await page.waitForFunction(async ({ key, expected }) => (await chrome.storage.session.get(key))[key] === expected, {
+    key: SESSION_SKIP_COUNT_KEY,
+    expected: skipCount,
+  });
+};
+
+const readBadgeText = (page) => page.evaluate(() => chrome.action.getBadgeText({}));
+
+const readStoredSkipCount = (page) => page.evaluate(async (key) => (await chrome.storage.session.get(key))[key] ?? 0, SESSION_SKIP_COUNT_KEY);
+
+const assertBadgeShowsSkips = async (page) => {
+  await recordSkips(page, 3);
+  assert.equal(await readBadgeText(page), "3", "The badge must show the skips of the session");
+};
+
+const assertBadgeReset = async (page) => {
+  assert.equal(await readStoredSkipCount(page), 0, "The skip counter must reset on browser restart");
+  assert.equal(await readBadgeText(page), "", "The badge must be empty after a browser restart");
+};
+
 const disableThroughPopup = async (page, expectedPopup) => {
   await page.locator("#enabled-toggle").click();
   await page.waitForFunction(async () => {
@@ -191,6 +234,7 @@ const verifyLocale = async (braveExecutablePath, locale) => {
     await assertLocalizedPopup(page, locale.popup);
     await assertDefaultSettings(page);
     await captureScreenshot(page, `popup-${locale.language}-enabled.png`);
+    await assertBadgeShowsSkips(page);
 
     await disableThroughPopup(page, locale.popup);
     await captureScreenshot(page, `popup-${locale.language}-disabled.png`);
@@ -202,6 +246,7 @@ const verifyLocale = async (braveExecutablePath, locale) => {
 
     page = await openPopup(browserContext, extensionId);
     await assertPopupDisabled(page, locale.popup);
+    await assertBadgeReset(page);
     await captureScreenshot(page, `popup-${locale.language}-after-restart.png`);
     console.log(`${locale.description}: popup texts and settings survived a restart`);
   } finally {

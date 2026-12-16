@@ -26,8 +26,8 @@ Repeat rules running locally on the YouTube page, matched to what the user actua
 
 ## Capabilities and Constraints
 
-- Current: TypeScript with an explicit build step to `extension/dist/`, referenced by `manifest.json`. Settings (threshold, cooldown, window limit, attempt count) live in `chrome.storage.local`, but the popup only edits the master toggle for now.
-- No decision logic yet: the extension does not choose or skip tracks, does not read player state and does not store history.
+- Current: TypeScript with an explicit build step to `extension/dist/`, referenced by `manifest.json`. A MAIN-world and an isolated content script run on YouTube: they recognise entering a video together with the entry source, accumulate the furthest watched position, and pause and skip a track whose listening threshold is already reached. The listening history and the event log live in `chrome.storage.local`, and the badge counts the skips of the browser session. Settings (threshold, cooldown, window limit, attempt count) live in `chrome.storage.local`, but the popup only edits the master toggle for now.
+- Not yet: the cooldown and window limits, bans, live streams and premieres, the related-sidebar rescue, and statistics. Waiting for their tickets.
 - Stack: TypeScript, esbuild, Vitest; no framework and no runtime dependencies.
 
 ## Brand Commitments

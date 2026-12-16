@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import {
+  appendEvent,
+  attemptEvent,
+  decisionEvent,
+  exhaustedEvent,
+  isLogEvent,
+  type LogEvent,
+  progressEvent,
+  skipEvent,
+} from "../src/shared/eventLog";
+
+describe("log event builders", () => {
+  it("stamps an attempt with the supplied time and source", () => {
+    expect(attemptEvent({ now: 1000, videoId: "videoA", source: "click" })).toEqual({
+      t: 1000,
+      type: "attempt",
+      videoId: "videoA",
+      source: "click",
+    });
+  });
+
+  it.each([
+    { decision: { action: "play", reason: "fresh" }, label: "a play decision" },
+    { decision: { action: "skip", reason: "cooldown" }, label: "a skip decision" },
+  ] as const)("builds $label", ({ decision }) => {
+    expect(decisionEvent({ now: 2000, videoId: "videoA", decision })).toEqual({
+      t: 2000,
+      type: "decision",
+      videoId: "videoA",
+      action: decision.action,
+      reason: decision.reason,
+    });
+  });
+
+  it("builds a progress entry", () => {
+    expect(progressEvent({ now: 3000, videoId: "videoA", listenedSeconds: 42, maxWatchedPercentage: 80 })).toEqual({
+      t: 3000,
+      type: "progress",
+      videoId: "videoA",
+      listenedSeconds: 42,
+      maxWatchedPercentage: 80,
+    });
+  });
+
+  it.each(["panel-index", "next-button", "related"] as const)("builds a %s skip entry", (via) => {
+    expect(skipEvent({ now: 4000, from: "videoA", to: "videoB", via, attempt: 2 })).toEqual({
+      t: 4000,
+      type: "skip",
+      from: "videoA",
+      to: "videoB",
+      via,
+      attempt: 2,
+    });
+  });
+
+  it("builds an exhausted entry with the checked candidate count", () => {
+    expect(exhaustedEvent({ now: 5000, videoId: "videoA", candidatesChecked: 7 })).toEqual({
+      t: 5000,
+      type: "exhausted",
+      videoId: "videoA",
+      candidatesChecked: 7,
+    });
+  });
+});
+
+describe("appendEvent", () => {
+  it("keeps the arrival order and leaves the previous log untouched", () => {
+    const first = attemptEvent({ now: 1, videoId: "videoA", source: "autoplay" });
+    const second = decisionEvent({ now: 2, videoId: "videoA", decision: { action: "skip", reason: "cooldown" } });
+    const log: LogEvent[] = [first];
+
+    expect(appendEvent(log, second)).toEqual([first, second]);
+    expect(log).toEqual([first]);
+  });
+});
+
+describe("isLogEvent", () => {
+  it.each([
+    ["an attempt", attemptEvent({ now: 1, videoId: "videoA", source: "unknown" })],
+    ["a decision", decisionEvent({ now: 2, videoId: "videoA", decision: { action: "play", reason: "fresh" } })],
+  ])("accepts %s", (_label, event) => {
+    expect(isLogEvent(event)).toBe(true);
+  });
+
+  it.each([
+    ["null", null],
+    ["an array", []],
+    ["an event without a time", { type: "attempt" }],
+    ["an event with an unknown type", { t: 1, type: "unknown" }],
+    ["a string type value", { t: 1, type: 2 }],
+  ])("rejects %s", (_label, value) => {
+    expect(isLogEvent(value)).toBe(false);
+  });
+});

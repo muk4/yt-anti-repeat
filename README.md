@@ -1,6 +1,12 @@
 # yt-anti-repeat
 
-Browser extension that keeps YouTube's algorithm from playing the same music on repeat. You decide how often the same track may return: a minimum gap and a listening limit within a time window.
+Browser extension that keeps YouTube's algorithm from playing the same music on repeat. You decide how often the same track may return: a minimum gap and a listening limit within a time window. The first rule is in place: a track whose accumulated furthest watched position reaches the threshold is paused and skipped.
+
+## Behavior
+
+On entering a watch page the extension recognises the track and the source: a tile or "play" click, autoplay, a resume, a restore, or an unknown source. A tile or "play" click always plays. A track heard up to the listening threshold (80% by default) is paused immediately and skipped: the first allowed entry of the queue panel is clicked directly, otherwise the extension clicks "next" and re-evaluates, up to the configured attempt count. When nothing passes, playback stops and the log records `exhausted`. The badge counts skips in the current browser session.
+
+Listening is measured as the furthest reached position divided by the duration, accumulated as the maximum across attempts, with ad segments excluded. The listening history and the event log live in `chrome.storage.local`; the popup edits the master switch, and the remaining repeat rules follow in later tickets.
 
 ## Development
 

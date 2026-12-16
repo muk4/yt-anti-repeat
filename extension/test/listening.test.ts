@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import {
+  accumulateListening,
+  type ListeningSample,
+  type ListeningState,
+  startListeningState,
+  toHistoryEntry,
+  validateListeningHistory,
+} from "../src/shared/listening";
+
+const sample = (overrides: Partial<ListeningSample>): ListeningSample => ({
+  currentTimeSeconds: 0,
+  durationSeconds: 100,
+  playedSeconds: 1,
+  isAdShowing: false,
+  ...overrides,
+});
+
+const stateAfter = (samples: ListeningSample[], initialState: ListeningState = startListeningState(0)): ListeningState =>
+  samples.reduce(accumulateListening, initialState);
+
+describe("startListeningState", () => {
+  it("starts from the accumulated maximum of previous attempts", () => {
+    expect(startListeningState(80)).toEqual({ maxWatchedPercentage: 80, listenedSeconds: 0 });
+  });
+
+  it("clamps a corrupted maximum", () => {
+    expect(startListeningState(-10).maxWatchedPercentage).toBe(0);
+    expect(startListeningState(150).maxWatchedPercentage).toBe(100);
+  });
+});
+
+describe("accumulateListening", () => {
+  it.each([
+    {
+      label: "keeps the furthest reached position across samples",
+      samples: [sample({ currentTimeSeconds: 10 }), sample({ currentTimeSeconds: 50 }), sample({ currentTimeSeconds: 30 })],
+      initialState: undefined,
+      expectedPercentage: 50,
+    },
+    {
+      label: "counts a resume from halfway as the reached position",
+      initialState: startListeningState(50),
+      samples: [sample({ currentTimeSeconds: 50 }), sample({ currentTimeSeconds: 80 })],
+      expectedPercentage: 80,
+    },
+    {
+      label: "keeps the maximum accumulated by earlier attempts",
+      initialState: startListeningState(80),
+      samples: [sample({ currentTimeSeconds: 10 })],
+      expectedPercentage: 80,
+    },
+    {
+      label: "counts a manual seek near the end as fully watched",
+      samples: [sample({ currentTimeSeconds: 98, playedSeconds: 0 })],
+      initialState: undefined,
+      expectedPercentage: 100,
+    },
+    {
+      label: "ignores samples from an ad break",
+      samples: [sample({ currentTimeSeconds: 40 }), sample({ currentTimeSeconds: 99, isAdShowing: true }), sample({ currentTimeSeconds: 45 })],
+      initialState: undefined,
+      expectedPercentage: 45,
+    },
+  ])("$label", ({ samples, initialState, expectedPercentage }) => {
+    expect(stateAfter(samples, initialState).maxWatchedPercentage).toBe(expectedPercentage);
+  });
+
+  it("adds played seconds and drops the seconds spent in an ad break", () => {
+    const state = stateAfter([sample({ playedSeconds: 2 }), sample({ playedSeconds: 3, isAdShowing: true }), sample({ playedSeconds: 4 })]);
+
+    expect(state.listenedSeconds).toBe(6);
+  });
+
+  it("caps a single sample so a stalled tab does not inflate the listening time", () => {
+    expect(stateAfter([sample({ playedSeconds: 30 })]).listenedSeconds).toBe(5);
+  });
+
+  it("ignores a negative played time", () => {
+    expect(stateAfter([sample({ playedSeconds: -2 })]).listenedSeconds).toBe(0);
+  });
+
+  it.each([
+    ["an unknown duration", sample({ durationSeconds: 0, currentTimeSeconds: 50 })],
+    ["a missing duration", sample({ durationSeconds: Number.NaN })],
+    ["a missing position", sample({ currentTimeSeconds: Number.NaN })],
+  ])("keeps the percentage at zero for $label", (_label, brokenSample) => {
+    expect(stateAfter([brokenSample]).maxWatchedPercentage).toBe(0);
+  });
+});
+
+describe("toHistoryEntry", () => {
+  it("keeps the maximum across attempts and stamps the listen", () => {
+    const entry = toHistoryEntry({ maxWatchedPercentage: 70, listenedSeconds: 30 }, { lastPlayedAt: 10, maxWatchedPercentage: 80 }, 20);
+
+    expect(entry).toEqual({ lastPlayedAt: 20, maxWatchedPercentage: 80 });
+  });
+
+  it("creates the first entry of a track", () => {
+    expect(toHistoryEntry({ maxWatchedPercentage: 12.5, listenedSeconds: 4 }, undefined, 30)).toEqual({
+      lastPlayedAt: 30,
+      maxWatchedPercentage: 12.5,
+    });
+  });
+});
+
+describe("validateListeningHistory", () => {
+  it.each([
+    ["a missing value", undefined],
+    ["a string", "history"],
+    ["an array", []],
+  ])("returns an empty history for %s", (_label, value) => {
+    expect(validateListeningHistory(value)).toEqual({});
+  });
+
+  it("keeps valid entries and drops corrupted ones", () => {
+    const history = validateListeningHistory({
+      validTrack: { lastPlayedAt: 100, maxWatchedPercentage: 80 },
+      tooWatched: { lastPlayedAt: 100, maxWatchedPercentage: 101 },
+      negativeTime: { lastPlayedAt: -1, maxWatchedPercentage: 50 },
+      notAnEntry: 5,
+    });
+
+    expect(history).toEqual({ validTrack: { lastPlayedAt: 100, maxWatchedPercentage: 80 } });
+  });
+});

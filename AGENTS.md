@@ -1,6 +1,6 @@
 # yt-anti-repeat
 
-Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music: it will skip tracks you have already heard according to repeat rules. For now the repo has the build, settings and popup; decision logic lands in later tickets.
+Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music: it skips tracks you have already heard according to repeat rules. The extension runs content scripts on YouTube, recognises entering a video and the entry source, pauses a repeated track, jumps to the first allowed queue entry or clicks "next", and keeps a listening history plus an event log; the badge shows the skips of the session. Cooldown and window limits, bans and statistics land in later tickets.
 
 - `extension/src/` - TypeScript sources; build to `extension/dist/`, and that directory is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run check`, `npm run format`, `npm run verify`.
 - `extension/test/` - Vitest tests for pure modules.

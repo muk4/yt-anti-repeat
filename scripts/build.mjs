@@ -16,7 +16,7 @@ await rm(distDir, { recursive: true, force: true });
 await mkdir(distDir, { recursive: true });
 
 await build({
-  entryPoints: ["background.ts", "popup.ts"].map((entryFile) => `${sourceDir}src/${entryFile}`),
+  entryPoints: ["background.ts", "popup.ts", "contentMain.ts", "contentIsolated.ts"].map((entryFile) => `${sourceDir}src/${entryFile}`),
   outdir: distDir,
   bundle: true,
   format: "iife",

@@ -1,0 +1,459 @@
+import { RECORD_SKIP_MESSAGE } from "./shared/badge";
+import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
+import { type Decision, evaluate } from "./shared/decision";
+import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, skipEvent } from "./shared/eventLog";
+import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./shared/listening";
+import { type Settings, validateSettings } from "./shared/settings";
+import { planSkipStep, type QueueRow } from "./shared/skip";
+import { appendToEventLog, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
+
+const MEASUREMENT_INTERVAL_MS = 1000;
+const HISTORY_FLUSH_INTERVAL_MS = 5000;
+const PROGRESS_LOG_INTERVAL_MS = 15000;
+const COMMAND_TIMEOUT_MS = 3000;
+const NAVIGATION_TIMEOUT_MS = 8000;
+const QUEUE_READ_TIMEOUT_MS = 2500;
+const QUEUE_READ_INTERVAL_MS = 250;
+
+type TrackListening = {
+  videoId: string;
+  state: ListeningState;
+  persistedListenedSeconds: number;
+  lastFlushedAt: number;
+  lastProgressLoggedAt: number;
+};
+
+type SkipRun = {
+  attemptsUsed: number;
+  candidatesChecked: number;
+};
+
+type PendingSkip = {
+  from: string;
+  attempt: number;
+};
+
+let settings: Settings | undefined;
+let historyByVideoId: ListeningHistory = {};
+let stateLoader: Promise<void> | undefined;
+let trackListening: TrackListening | undefined;
+let skipRun: SkipRun | undefined;
+let pendingSkip: PendingSkip | undefined;
+let blockedVideoId: string | undefined;
+let measurementTimer: number | undefined;
+let navigationTimer: number | undefined;
+let lastSampleAt = 0;
+let entrySequence = 0;
+let nextRequestId = 1;
+
+const pendingCommands = new Map<number, (result: CommandResult) => void>();
+
+const isRunActive = (run: SkipRun, sequence: number): boolean => sequence === entrySequence && skipRun === run;
+
+const loadState = (): Promise<void> => {
+  stateLoader ??= (async () => {
+    settings = await loadSettings();
+    historyByVideoId = await loadListeningHistory();
+  })();
+
+  return stateLoader;
+};
+
+const appendLog = (event: LogEvent): void => {
+  appendToEventLog(event);
+};
+
+const flushListening = (now: number, isFinal: boolean) => {
+  const listening = trackListening;
+
+  if (!listening) {
+    return;
+  }
+
+  const previousEntry = historyByVideoId[listening.videoId];
+  const nextEntry = toHistoryEntry(listening.state, previousEntry, now);
+  const hasNewListening = listening.state.listenedSeconds > listening.persistedListenedSeconds;
+  const hasNewPercentage = previousEntry === undefined || nextEntry.maxWatchedPercentage > previousEntry.maxWatchedPercentage;
+
+  if (!hasNewListening && !hasNewPercentage) {
+    return;
+  }
+
+  listening.persistedListenedSeconds = listening.state.listenedSeconds;
+  historyByVideoId = { ...historyByVideoId, [listening.videoId]: nextEntry };
+  saveListeningHistory(historyByVideoId);
+  logProgressWhenDue(listening, now, isFinal);
+};
+
+const logProgressWhenDue = (listening: TrackListening, now: number, isFinal: boolean) => {
+  if (!isFinal && now - listening.lastProgressLoggedAt < PROGRESS_LOG_INTERVAL_MS) {
+    return;
+  }
+
+  listening.lastProgressLoggedAt = now;
+  appendLog(
+    progressEvent({
+      now,
+      videoId: listening.videoId,
+      listenedSeconds: listening.state.listenedSeconds,
+      maxWatchedPercentage: historyByVideoId[listening.videoId]?.maxWatchedPercentage ?? listening.state.maxWatchedPercentage,
+    }),
+  );
+};
+
+const measurePlayback = () => {
+  const listening = trackListening;
+  const video = document.querySelector<HTMLVideoElement>("video");
+
+  if (!listening || !video) {
+    return;
+  }
+
+  const now = Date.now();
+  const isAdShowing = document.querySelector("#movie_player")?.classList.contains("ad-showing") ?? false;
+  const elapsedSeconds = Math.max(0, (now - lastSampleAt) / 1000);
+  lastSampleAt = now;
+  const playedSeconds = video.paused || isAdShowing ? 0 : elapsedSeconds;
+  listening.state = accumulateListening(listening.state, {
+    currentTimeSeconds: video.currentTime,
+    durationSeconds: video.duration,
+    playedSeconds,
+    isAdShowing,
+  });
+
+  if (now - listening.lastFlushedAt >= HISTORY_FLUSH_INTERVAL_MS) {
+    listening.lastFlushedAt = now;
+    flushListening(now, false);
+  }
+};
+
+const stopTrackListening = (now: number) => {
+  if (measurementTimer !== undefined) {
+    window.clearInterval(measurementTimer);
+    measurementTimer = undefined;
+  }
+
+  if (!trackListening) {
+    return;
+  }
+
+  flushListening(now, true);
+  trackListening = undefined;
+};
+
+const startTrackListening = (videoId: string, now: number) => {
+  const previousEntry = historyByVideoId[videoId];
+  trackListening = {
+    videoId,
+    state: startListeningState(previousEntry?.maxWatchedPercentage ?? 0),
+    persistedListenedSeconds: 0,
+    lastFlushedAt: now,
+    lastProgressLoggedAt: now,
+  };
+  lastSampleAt = now;
+  measurementTimer = window.setInterval(measurePlayback, MEASUREMENT_INTERVAL_MS);
+};
+
+const wait = (delayMs: number): Promise<void> =>
+  new Promise((resolve) => {
+    window.setTimeout(resolve, delayMs);
+  });
+
+const sendCommand = (command: PlayerCommand): Promise<CommandResult | undefined> => {
+  const requestId = nextRequestId;
+  nextRequestId += 1;
+
+  return new Promise((resolve) => {
+    const timeout = window.setTimeout(() => {
+      pendingCommands.delete(requestId);
+      resolve(undefined);
+    }, COMMAND_TIMEOUT_MS);
+
+    pendingCommands.set(requestId, (result) => {
+      window.clearTimeout(timeout);
+      resolve(result);
+    });
+
+    postToMainWorld({ ...command, requestId });
+  });
+};
+
+const pausePlayback = async (): Promise<void> => {
+  await sendCommand({ command: "pause" });
+};
+
+const readQueueRows = async (): Promise<QueueRow[]> => {
+  const result = await sendCommand({ command: "readQueue" });
+
+  return result?.command === "readQueue" ? result.rows : [];
+};
+
+const readQueueRowsWhenReady = async (run: SkipRun, sequence: number): Promise<QueueRow[]> => {
+  const deadline = Date.now() + QUEUE_READ_TIMEOUT_MS;
+
+  while (true) {
+    const rows = await readQueueRows();
+
+    if (rows.length > 0 || Date.now() >= deadline || !isRunActive(run, sequence)) {
+      return rows;
+    }
+
+    await wait(QUEUE_READ_INTERVAL_MS);
+  }
+};
+
+const clickQueueRow = async (index: number): Promise<boolean> => {
+  const result = await sendCommand({ command: "clickQueueRow", index });
+
+  return result?.command === "clickQueueRow" && result.isClicked;
+};
+
+const clickNextTrack = async (): Promise<boolean> => {
+  const result = await sendCommand({ command: "clickNext" });
+
+  return result?.command === "clickNext" && result.isClicked;
+};
+
+const recordSkipOnBadge = () => {
+  chrome.runtime.sendMessage({ kind: RECORD_SKIP_MESSAGE }).catch(() => undefined);
+};
+
+const clearNavigationTimer = () => {
+  if (navigationTimer === undefined) {
+    return;
+  }
+
+  window.clearTimeout(navigationTimer);
+  navigationTimer = undefined;
+};
+
+const finishExhausted = (videoId: string) => {
+  clearNavigationTimer();
+  appendLog(exhaustedEvent({ now: Date.now(), videoId, candidatesChecked: skipRun?.candidatesChecked ?? 0 }));
+  skipRun = undefined;
+  pendingSkip = undefined;
+  void pausePlayback();
+};
+
+const scheduleExhaustion = (videoId: string) => {
+  clearNavigationTimer();
+  navigationTimer = window.setTimeout(() => {
+    if (skipRun !== undefined) {
+      finishExhausted(videoId);
+    }
+  }, NAVIGATION_TIMEOUT_MS);
+};
+
+const logPendingSkip = (now: number, videoId: string) => {
+  if (!pendingSkip) {
+    return;
+  }
+
+  appendLog(skipEvent({ now, from: pendingSkip.from, to: videoId, via: "next-button", attempt: pendingSkip.attempt }));
+  pendingSkip = undefined;
+};
+
+const evaluateCandidate = (videoId: string, currentSettings: Settings): Decision =>
+  evaluate({ source: "unknown", historyEntry: historyByVideoId[videoId], settings: currentSettings });
+
+const jumpToQueueRow = async (videoId: string, row: QueueRow, run: SkipRun, sequence: number) => {
+  const isClicked = await clickQueueRow(row.index);
+
+  if (!isRunActive(run, sequence)) {
+    return;
+  }
+
+  if (!isClicked) {
+    finishExhausted(videoId);
+    return;
+  }
+
+  appendLog(skipEvent({ now: Date.now(), from: videoId, to: row.videoId, via: "panel-index", attempt: run.attemptsUsed + 1 }));
+  blockedVideoId = undefined;
+  scheduleExhaustion(videoId);
+};
+
+const clickNextAndWait = async (videoId: string, run: SkipRun, sequence: number) => {
+  run.attemptsUsed += 1;
+  pendingSkip = { from: videoId, attempt: run.attemptsUsed };
+
+  const isClicked = await clickNextTrack();
+
+  if (!isRunActive(run, sequence)) {
+    return;
+  }
+
+  if (!isClicked) {
+    pendingSkip = undefined;
+    finishExhausted(videoId);
+    return;
+  }
+
+  scheduleExhaustion(videoId);
+};
+
+const startSkip = async (videoId: string, sequence: number, currentSettings: Settings) => {
+  blockedVideoId = videoId;
+  await pausePlayback();
+  recordSkipOnBadge();
+
+  const run = skipRun ?? { attemptsUsed: 0, candidatesChecked: 0 };
+  skipRun = run;
+  run.candidatesChecked += 1;
+
+  const rows = await readQueueRowsWhenReady(run, sequence);
+
+  if (!isRunActive(run, sequence)) {
+    return;
+  }
+
+  let evaluatedCandidates = 0;
+  const isAllowed = (candidateVideoId: string) => {
+    evaluatedCandidates += 1;
+    return evaluateCandidate(candidateVideoId, currentSettings).action === "play";
+  };
+
+  const plan = planSkipStep({
+    rows,
+    currentVideoId: videoId,
+    attemptsUsed: run.attemptsUsed,
+    maxSkipAttempts: currentSettings.maxSkipAttempts,
+    isAllowed,
+  });
+  run.candidatesChecked += evaluatedCandidates;
+
+  if (!isRunActive(run, sequence)) {
+    return;
+  }
+
+  if (plan.kind === "panel") {
+    await jumpToQueueRow(videoId, plan.row, run, sequence);
+    return;
+  }
+
+  if (plan.kind === "next") {
+    await clickNextAndWait(videoId, run, sequence);
+    return;
+  }
+
+  finishExhausted(videoId);
+};
+
+const handleWatchEntry = async (entry: WatchEntry) => {
+  await loadState();
+
+  const now = Date.now();
+  const currentSettings = settings;
+
+  clearNavigationTimer();
+  stopTrackListening(now);
+  entrySequence += 1;
+  const sequence = entrySequence;
+
+  if (!currentSettings?.enabled) {
+    skipRun = undefined;
+    pendingSkip = undefined;
+    blockedVideoId = undefined;
+    return;
+  }
+
+  logPendingSkip(now, entry.videoId);
+  appendLog(attemptEvent({ now, videoId: entry.videoId, source: entry.source }));
+
+  const decision = evaluate({ source: entry.source, historyEntry: historyByVideoId[entry.videoId], settings: currentSettings });
+  appendLog(decisionEvent({ now, videoId: entry.videoId, decision }));
+
+  if (decision.action === "play") {
+    skipRun = undefined;
+    blockedVideoId = undefined;
+    startTrackListening(entry.videoId, now);
+    return;
+  }
+
+  void startSkip(entry.videoId, sequence, currentSettings);
+};
+
+const handleUserGesture = async (videoId: string) => {
+  await loadState();
+
+  const currentSettings = settings;
+
+  if (!currentSettings?.enabled || blockedVideoId !== videoId) {
+    return;
+  }
+
+  const now = Date.now();
+  entrySequence += 1;
+  skipRun = undefined;
+  pendingSkip = undefined;
+  blockedVideoId = undefined;
+  clearNavigationTimer();
+  appendLog(decisionEvent({ now, videoId, decision: { action: "play", reason: "user-gesture" } }));
+  startTrackListening(videoId, now);
+};
+
+const resolveCommand = (message: { requestId: number; result: CommandResult }) => {
+  const resolve = pendingCommands.get(message.requestId);
+
+  if (!resolve) {
+    return;
+  }
+
+  pendingCommands.delete(message.requestId);
+  resolve(message.result);
+};
+
+window.addEventListener("message", (event) => {
+  const message = readMainToIsolated(event.data);
+
+  if (!message) {
+    return;
+  }
+
+  if (message.kind === "watchEntered") {
+    void handleWatchEntry(message);
+    return;
+  }
+
+  if (message.kind === "userGesture") {
+    void handleUserGesture(message.videoId);
+    return;
+  }
+
+  resolveCommand(message);
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  const settingsChange = changes[SETTINGS_KEY];
+
+  if (areaName !== "local" || !settingsChange) {
+    return;
+  }
+
+  settings = validateSettings(settingsChange.newValue);
+
+  if (!settings.enabled) {
+    entrySequence += 1;
+    skipRun = undefined;
+    pendingSkip = undefined;
+    blockedVideoId = undefined;
+    clearNavigationTimer();
+    stopTrackListening(Date.now());
+  }
+});
+
+document.addEventListener(
+  "ended",
+  () => {
+    measurePlayback();
+    flushListening(Date.now(), true);
+  },
+  true,
+);
+
+window.addEventListener("pagehide", () => {
+  measurePlayback();
+  stopTrackListening(Date.now());
+});
+
+void loadState();
