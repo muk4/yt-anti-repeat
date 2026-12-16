@@ -9,11 +9,11 @@ const queueRows: QueueRow[] = [
   { index: 4, videoId: "laterTrack" },
 ];
 
-const isNotBlocked = (videoId: string) => videoId !== "blockedTrack";
+const isAllowed = (videoId: string) => videoId !== "blockedTrack";
 
 describe("firstAllowedQueueRow", () => {
   it("returns the first allowed row after the current one", () => {
-    expect(firstAllowedQueueRow(queueRows, "currentTrack", isNotBlocked)).toEqual({ index: 3, videoId: "allowedTrack" });
+    expect(firstAllowedQueueRow(queueRows, "currentTrack", isAllowed)).toEqual({ index: 3, videoId: "allowedTrack" });
   });
 
   it("never goes back to rows before the current track", () => {
@@ -22,7 +22,7 @@ describe("firstAllowedQueueRow", () => {
       { index: 1, videoId: "currentTrack" },
     ];
 
-    expect(firstAllowedQueueRow(rows, "currentTrack", isNotBlocked)).toBeUndefined();
+    expect(firstAllowedQueueRow(rows, "currentTrack", isAllowed)).toBeUndefined();
   });
 
   it("never returns the current row", () => {
@@ -60,7 +60,7 @@ describe("firstAllowedQueueRow", () => {
 
 describe("planSkipStep", () => {
   it("jumps to the queue panel when an allowed row exists", () => {
-    expect(planSkipStep({ rows: queueRows, currentVideoId: "currentTrack", attemptsUsed: 0, maxSkipAttempts: 3, isAllowed: isNotBlocked })).toEqual({
+    expect(planSkipStep({ rows: queueRows, currentVideoId: "currentTrack", attemptsUsed: 0, maxSkipAttempts: 3, isAllowed })).toEqual({
       kind: "panel",
       row: { index: 3, videoId: "allowedTrack" },
     });

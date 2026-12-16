@@ -72,8 +72,13 @@ describe("accumulateListening", () => {
     expect(state.listenedSeconds).toBe(6);
   });
 
-  it("caps a single sample so a stalled tab does not inflate the listening time", () => {
-    expect(stateAfter([sample({ playedSeconds: 30 })]).listenedSeconds).toBe(5);
+  it("adds the played seconds from a long sample", () => {
+    expect(stateAfter([sample({ playedSeconds: 30 })]).listenedSeconds).toBe(30);
+  });
+
+  it("does not count a short clip as watched before playback starts", () => {
+    expect(stateAfter([sample({ durationSeconds: 2.5, currentTimeSeconds: 0, playedSeconds: 0 })]).maxWatchedPercentage).toBe(0);
+    expect(stateAfter([sample({ durationSeconds: 2.5, currentTimeSeconds: 1, playedSeconds: 1 })]).maxWatchedPercentage).toBe(100);
   });
 
   it("ignores a negative played time", () => {

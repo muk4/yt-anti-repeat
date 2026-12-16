@@ -25,7 +25,7 @@ type TrackListening = {
 
 type SkipRun = {
   attemptsUsed: number;
-  candidatesChecked: number;
+  checkedVideoIds: Set<string>;
 };
 
 type PendingSkip = {
@@ -114,6 +114,7 @@ const measurePlayback = () => {
   const elapsedSeconds = Math.max(0, (now - lastSampleAt) / 1000);
   lastSampleAt = now;
   const playedSeconds = video.paused || isAdShowing ? 0 : elapsedSeconds;
+
   listening.state = accumulateListening(listening.state, {
     currentTimeSeconds: video.currentTime,
     durationSeconds: video.duration,
@@ -143,6 +144,7 @@ const stopTrackListening = (now: number) => {
 
 const startTrackListening = (videoId: string, now: number) => {
   const previousEntry = historyByVideoId[videoId];
+
   trackListening = {
     videoId,
     state: startListeningState(previousEntry?.maxWatchedPercentage ?? 0),
@@ -229,7 +231,7 @@ const clearNavigationTimer = () => {
 
 const finishExhausted = (videoId: string) => {
   clearNavigationTimer();
-  appendLog(exhaustedEvent({ now: Date.now(), videoId, candidatesChecked: skipRun?.candidatesChecked ?? 0 }));
+  appendLog(exhaustedEvent({ now: Date.now(), videoId, candidatesChecked: skipRun?.checkedVideoIds.size ?? 0 }));
   skipRun = undefined;
   pendingSkip = undefined;
   void pausePlayback();
@@ -269,6 +271,7 @@ const jumpToQueueRow = async (videoId: string, row: QueueRow, run: SkipRun, sequ
   }
 
   appendLog(skipEvent({ now: Date.now(), from: videoId, to: row.videoId, via: "panel-index", attempt: run.attemptsUsed + 1 }));
+  recordSkipOnBadge();
   blockedVideoId = undefined;
   scheduleExhaustion(videoId);
 };
@@ -289,17 +292,17 @@ const clickNextAndWait = async (videoId: string, run: SkipRun, sequence: number)
     return;
   }
 
+  recordSkipOnBadge();
   scheduleExhaustion(videoId);
 };
 
 const startSkip = async (videoId: string, sequence: number, currentSettings: Settings) => {
   blockedVideoId = videoId;
   await pausePlayback();
-  recordSkipOnBadge();
 
-  const run = skipRun ?? { attemptsUsed: 0, candidatesChecked: 0 };
+  const run = skipRun ?? { attemptsUsed: 0, checkedVideoIds: new Set<string>() };
   skipRun = run;
-  run.candidatesChecked += 1;
+  run.checkedVideoIds.add(videoId);
 
   const rows = await readQueueRowsWhenReady(run, sequence);
 
@@ -307,9 +310,8 @@ const startSkip = async (videoId: string, sequence: number, currentSettings: Set
     return;
   }
 
-  let evaluatedCandidates = 0;
   const isAllowed = (candidateVideoId: string) => {
-    evaluatedCandidates += 1;
+    run.checkedVideoIds.add(candidateVideoId);
     return evaluateCandidate(candidateVideoId, currentSettings).action === "play";
   };
 
@@ -320,7 +322,6 @@ const startSkip = async (videoId: string, sequence: number, currentSettings: Set
     maxSkipAttempts: currentSettings.maxSkipAttempts,
     isAllowed,
   });
-  run.candidatesChecked += evaluatedCandidates;
 
   if (!isRunActive(run, sequence)) {
     return;
@@ -342,13 +343,13 @@ const startSkip = async (videoId: string, sequence: number, currentSettings: Set
 const handleWatchEntry = async (entry: WatchEntry) => {
   await loadState();
 
+  entrySequence += 1;
+  const sequence = entrySequence;
   const now = Date.now();
   const currentSettings = settings;
 
   clearNavigationTimer();
   stopTrackListening(now);
-  entrySequence += 1;
-  const sequence = entrySequence;
 
   if (!currentSettings?.enabled) {
     skipRun = undefined;
@@ -383,6 +384,7 @@ const handleUserGesture = async (videoId: string) => {
   }
 
   const now = Date.now();
+
   entrySequence += 1;
   skipRun = undefined;
   pendingSkip = undefined;

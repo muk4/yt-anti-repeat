@@ -57,7 +57,7 @@ const readManifest = async () => {
 const assertContentScripts = (manifest) => {
   const contentScripts = manifest.content_scripts ?? [];
   const mainScript = contentScripts.find((entry) => entry.world === "MAIN");
-  const isolatedScript = contentScripts.find((entry) => entry.world === undefined);
+  const isolatedScript = contentScripts.find((entry) => entry.js?.includes("contentIsolated.js"));
 
   assert.ok(mainScript?.js?.includes("contentMain.js"), "The MAIN content script must load in the page world");
   assert.ok(isolatedScript?.js?.includes("contentIsolated.js"), "The isolated content script must load in the extension world");

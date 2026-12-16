@@ -7,8 +7,6 @@ const showSkipCount = async (skipCount: number): Promise<void> => {
 
 chrome.runtime.onInstalled.addListener(async () => {
   await loadSettings();
-  await resetSessionSkipCount();
-  await showSkipCount(0);
 });
 
 chrome.runtime.onStartup.addListener(async () => {

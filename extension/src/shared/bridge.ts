@@ -1,4 +1,5 @@
 import { type EntrySource, isEntrySource } from "./decision";
+import { isRecord } from "./guards";
 import type { QueueRow } from "./skip";
 
 const BRIDGE_NAMESPACE = "yt-anti-repeat";
@@ -20,16 +21,22 @@ export type WatchEntry = {
   startSeconds: number;
 };
 
-export type MainToIsolated =
+type MainToIsolated =
   | ({ kind: "watchEntered" } & WatchEntry)
   | { kind: "userGesture"; videoId: string }
   | { kind: "commandResult"; requestId: number; result: CommandResult };
 
 type BridgeEnvelope = { namespace: typeof BRIDGE_NAMESPACE; payload: unknown };
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-
 const isBridgeEnvelope = (value: unknown): value is BridgeEnvelope => isRecord(value) && value.namespace === BRIDGE_NAMESPACE;
+
+const readBridgePayload = (value: unknown): Record<string, unknown> | undefined => {
+  if (!isBridgeEnvelope(value) || !isRecord(value.payload)) {
+    return undefined;
+  }
+
+  return value.payload;
+};
 
 export const postToMainWorld = (payload: IsolatedToMain): void => {
   window.postMessage({ namespace: BRIDGE_NAMESPACE, payload }, "*");
@@ -54,11 +61,12 @@ const readQueueRows = (value: unknown): QueueRow[] | undefined => {
 };
 
 export const readIsolatedToMain = (value: unknown): IsolatedToMain | undefined => {
-  if (!isBridgeEnvelope(value) || !isRecord(value.payload)) {
+  const payload = readBridgePayload(value);
+
+  if (!payload) {
     return undefined;
   }
 
-  const payload = value.payload;
   const requestId = payload.requestId;
 
   if (typeof requestId !== "number") {
@@ -126,11 +134,11 @@ const readWatchEntered = (payload: Record<string, unknown>): MainToIsolated | un
 };
 
 export const readMainToIsolated = (value: unknown): MainToIsolated | undefined => {
-  if (!isBridgeEnvelope(value) || !isRecord(value.payload)) {
+  const payload = readBridgePayload(value);
+
+  if (!payload) {
     return undefined;
   }
-
-  const payload = value.payload;
 
   switch (payload.kind) {
     case "watchEntered":

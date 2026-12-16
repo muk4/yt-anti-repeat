@@ -1,3 +1,5 @@
+import { isFiniteNumber, isRecord } from "./guards";
+
 export type HistoryEntry = {
   lastPlayedAt: number;
   maxWatchedPercentage: number;
@@ -20,14 +22,13 @@ export type ListeningSample = {
 const MIN_PERCENTAGE = 0;
 const MAX_PERCENTAGE = 100;
 const END_TOLERANCE_SECONDS = 3;
-const MAX_SAMPLE_SECONDS = 5;
 
 const clampPercentage = (percentage: number): number => Math.min(MAX_PERCENTAGE, Math.max(MIN_PERCENTAGE, percentage));
 
 const watchedPercentageFor = ({ currentTimeSeconds, durationSeconds }: ListeningSample): number => {
   const isMeasurable = Number.isFinite(currentTimeSeconds) && Number.isFinite(durationSeconds) && durationSeconds > 0;
 
-  if (!isMeasurable) {
+  if (!isMeasurable || currentTimeSeconds <= 0) {
     return MIN_PERCENTAGE;
   }
 
@@ -52,7 +53,7 @@ export const accumulateListening = (state: ListeningState, sample: ListeningSamp
 
   return {
     maxWatchedPercentage: Math.max(state.maxWatchedPercentage, watchedPercentageFor(sample)),
-    listenedSeconds: state.listenedSeconds + Math.min(Math.max(sample.playedSeconds, 0), MAX_SAMPLE_SECONDS),
+    listenedSeconds: state.listenedSeconds + Math.max(sample.playedSeconds, 0),
   };
 };
 
@@ -60,10 +61,6 @@ export const toHistoryEntry = (state: ListeningState, previousEntry: HistoryEntr
   lastPlayedAt: recordedAt,
   maxWatchedPercentage: Math.max(state.maxWatchedPercentage, previousEntry?.maxWatchedPercentage ?? MIN_PERCENTAGE),
 });
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-
-const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 const isHistoryEntry = (value: unknown): value is HistoryEntry =>
   isRecord(value) &&

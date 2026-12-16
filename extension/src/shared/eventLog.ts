@@ -1,4 +1,5 @@
 import type { Decision, DecisionReason, EntrySource } from "./decision";
+import { isRecord } from "./guards";
 import type { Settings } from "./settings";
 
 export type SkipVia = "panel-index" | "next-button" | "related";
@@ -49,8 +50,6 @@ export const exhaustedEvent = ({ now, videoId, candidatesChecked }: ExhaustedRec
 export const appendEvent = (eventLog: LogEvent[], event: LogEvent): LogEvent[] => [...eventLog, event];
 
 const LOG_EVENT_TYPES: readonly string[] = ["attempt", "decision", "progress", "skip", "exhausted", "ban", "settings", "history-cleared"];
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 export const isLogEvent = (value: unknown): value is LogEvent =>
   isRecord(value) && typeof value.t === "number" && typeof value.type === "string" && LOG_EVENT_TYPES.includes(value.type);

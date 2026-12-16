@@ -21,7 +21,7 @@ type MoviePlayer = HTMLElement & {
 };
 
 const NAVIGATION_POLL_MS = 250;
-const USER_GESTURE_WINDOW_MS = 10000;
+const USER_GESTURE_WINDOW_MS = 60000;
 const WATCH_LINK_SELECTOR = "a[href*='/watch']";
 const PLAY_BUTTON_SELECTOR = ".ytp-play-button, .ytp-large-play-button";
 const QUEUE_ROW_SELECTOR = "ytd-playlist-panel-video-renderer";
@@ -29,9 +29,12 @@ const QUEUE_ROW_LINK_SELECTOR = "a#wc-endpoint, a[href*='v=']";
 const NEXT_BUTTON_SELECTOR = ".ytp-next-button";
 
 const startedAtDocumentStart = document.readyState === "loading";
-let clickAt = 0;
+let clickedVideoId: string | undefined;
+let clickedAt = 0;
 let observedVideoId: string | undefined;
 let emittedVideoId: string | undefined;
+let pendingStartVideoId: string | undefined;
+let pendingStartSeconds = 0;
 let entryCount = 0;
 
 const findPlayer = (): MoviePlayer | null => document.querySelector<MoviePlayer>("#movie_player");
@@ -72,6 +75,21 @@ const resolveEntrySource = ({ isClicked, startSeconds, isFirstEntry }: EntrySour
   return startedAtDocumentStart ? "restore" : "unknown";
 };
 
+const captureStartSeconds = (urlVideoId: string) => {
+  if (pendingStartVideoId === urlVideoId) {
+    return;
+  }
+
+  const video = readVideoElement();
+
+  if (!video || video.readyState < HTMLMediaElement.HAVE_METADATA) {
+    return;
+  }
+
+  pendingStartVideoId = urlVideoId;
+  pendingStartSeconds = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+};
+
 const emitWatchEntered = () => {
   const urlVideoId = parseVideoId(location.href);
 
@@ -97,15 +115,17 @@ const emitWatchEntered = () => {
     return;
   }
 
-  const startSeconds = Number.isFinite(video.currentTime) ? video.currentTime : 0;
-  const source = resolveEntrySource({ isClicked: Date.now() - clickAt < USER_GESTURE_WINDOW_MS, startSeconds, isFirstEntry: entryCount === 0 });
+  const startSeconds = pendingStartVideoId === urlVideoId ? pendingStartSeconds : 0;
+  const isClicked = clickedVideoId === urlVideoId && Date.now() - clickedAt < USER_GESTURE_WINDOW_MS;
+  const source = resolveEntrySource({ isClicked, startSeconds, isFirstEntry: entryCount === 0 });
 
   postToIsolatedWorld({ kind: "watchEntered", videoId: urlVideoId, channelId: readChannelId(player), source, startSeconds });
   emittedVideoId = urlVideoId;
   entryCount += 1;
 
   if (source === "click") {
-    clickAt = 0;
+    clickedVideoId = undefined;
+    clickedAt = 0;
   }
 };
 
@@ -114,8 +134,11 @@ const handleDocumentClick = (event: MouseEvent) => {
     return;
   }
 
-  if (event.target.closest(WATCH_LINK_SELECTOR)) {
-    clickAt = Date.now();
+  const watchLink = event.target.closest<HTMLAnchorElement>(WATCH_LINK_SELECTOR);
+
+  if (watchLink) {
+    clickedVideoId = parseVideoId(watchLink.href);
+    clickedAt = Date.now();
   }
 
   const videoId = parseVideoId(location.href);
@@ -164,6 +187,7 @@ const pausePlayback = (): boolean => {
 
   if (player?.pauseVideo) {
     player.pauseVideo();
+
     return true;
   }
 
@@ -174,6 +198,7 @@ const pausePlayback = (): boolean => {
   }
 
   video.pause();
+
   return true;
 };
 
@@ -192,6 +217,7 @@ const clickQueueRow = (index: number): boolean => {
   }
 
   link.click();
+
   return true;
 };
 
@@ -203,6 +229,7 @@ const clickNextTrack = (): boolean => {
   }
 
   nextButton.click();
+
   return true;
 };
 
@@ -230,8 +257,18 @@ window.addEventListener("message", (event) => {
   postToIsolatedWorld({ kind: "commandResult", requestId: message.requestId, result });
 });
 
+const handleLoadedMetadata = () => {
+  const urlVideoId = parseVideoId(location.href);
+
+  if (urlVideoId !== undefined) {
+    captureStartSeconds(urlVideoId);
+  }
+
+  emitWatchEntered();
+};
+
 document.addEventListener("click", handleDocumentClick, true);
-document.addEventListener("loadedmetadata", emitWatchEntered, true);
+document.addEventListener("loadedmetadata", handleLoadedMetadata, true);
 document.addEventListener("yt-navigate-finish", emitWatchEntered);
 window.setInterval(emitWatchEntered, NAVIGATION_POLL_MS);
 emitWatchEntered();

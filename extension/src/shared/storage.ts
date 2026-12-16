@@ -34,6 +34,7 @@ export const loadSettings = async (): Promise<Settings> => {
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const validatedSettings = validateSettings(settings);
   await chrome.storage.local.set({ [SETTINGS_KEY]: validatedSettings });
+
   return validatedSettings;
 };
 
@@ -76,6 +77,7 @@ export const loadSessionSkipCount = async (): Promise<number> => {
 export const recordSessionSkip = async (): Promise<number> => {
   const skipCount = (await loadSessionSkipCount()) + 1;
   await chrome.storage.session.set({ [SESSION_SKIP_COUNT_KEY]: skipCount });
+
   return skipCount;
 };
 
