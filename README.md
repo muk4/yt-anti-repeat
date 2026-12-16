@@ -6,8 +6,8 @@ Dodatek do przeglądarki, który pilnuje, żeby algorytm YouTube nie puszczał w
 
 Projekt rozwija się z użyciem dwóch zestawów skilli AI:
 
-- [mattpocock/skills](https://github.com/mattpocock/skills) — skille inżynierskie: spec, TDD, review, triage.
-- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) — skille projektowania interfejsów: kształt, audyt, dopracowanie.
+- [mattpocock/skills](https://github.com/mattpocock/skills) - skille inżynierskie: spec, TDD, review, triage.
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) - skille projektowania interfejsów: kształt, audyt, dopracowanie.
 
 ## Kontekst
 

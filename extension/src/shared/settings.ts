@@ -31,10 +31,12 @@ const isPositiveNumber = (value: unknown): value is number => isNumber(value) &&
 
 const isCount = (value: unknown): value is number => isNumber(value) && Number.isInteger(value) && value >= 1;
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
 const pick = <T>(value: unknown, accept: (candidate: unknown) => candidate is T, fallback: T): T => (accept(value) ? value : fallback);
 
 export const validateSettings = (raw: unknown): Settings => {
-  const fields = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const fields = isRecord(raw) ? raw : {};
 
   return {
     enabled: pick(fields.enabled, isBoolean, DEFAULT_SETTINGS.enabled),

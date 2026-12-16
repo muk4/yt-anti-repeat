@@ -16,7 +16,7 @@ Powstrzymać algorytm YouTube przed zapętlaniem tych samych utworów w rekomend
 
 ## Positioning
 
-Reguły powtarzalności działające lokalnie na stronie YouTube, dopasowane do tego, co użytkownik faktycznie widział w rekomendacjach — bez zmiany konta, historii YouTube ani treści kanałów.
+Reguły powtarzalności działające lokalnie na stronie YouTube, dopasowane do tego, co użytkownik faktycznie widział w rekomendacjach - bez zmiany konta, historii YouTube ani treści kanałów.
 
 ## Operating Context
 
