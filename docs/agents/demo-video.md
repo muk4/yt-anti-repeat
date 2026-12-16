@@ -105,4 +105,4 @@ scripts/demo/
   config.json
 ```
 
-It is not part of CI. Until it lands, the local reference scripts are in `.artifacts/` in the worktree.
+The harness is not part of CI because it needs Windows, Brave, ffmpeg and real YouTube. Until it lands, follow the manual steps above.
