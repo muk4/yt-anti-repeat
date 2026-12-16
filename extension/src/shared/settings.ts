@@ -1,6 +1,6 @@
 export type Settings = {
   enabled: boolean;
-  thresholdPct: number;
+  thresholdPercentage: number;
   cooldownMs: number;
   windowCount: number;
   windowMs: number;
@@ -12,7 +12,7 @@ const DAY_MS = 24 * HOUR_MS;
 
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
-  thresholdPct: 80,
+  thresholdPercentage: 80,
   cooldownMs: 48 * HOUR_MS,
   windowCount: 1,
   windowMs: 14 * DAY_MS,
@@ -40,7 +40,7 @@ export const validateSettings = (raw: unknown): Settings => {
 
   return {
     enabled: pick(fields.enabled, isBoolean, DEFAULT_SETTINGS.enabled),
-    thresholdPct: pick(fields.thresholdPct, isPercent, DEFAULT_SETTINGS.thresholdPct),
+    thresholdPercentage: pick(fields.thresholdPercentage, isPercent, DEFAULT_SETTINGS.thresholdPercentage),
     cooldownMs: pick(fields.cooldownMs, isNonNegativeNumber, DEFAULT_SETTINGS.cooldownMs),
     windowCount: pick(fields.windowCount, isCount, DEFAULT_SETTINGS.windowCount),
     windowMs: pick(fields.windowMs, isPositiveNumber, DEFAULT_SETTINGS.windowMs),

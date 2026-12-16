@@ -39,12 +39,12 @@ Formatter (Biome) nie dodaje pustych linii, więc trzymaj się tych zasad samodz
 ### Nazewnictwo
 
 - Bool: prefiks is/has/can/should (`isEnabled`, `hasSettings`), nazwy pozytywne. Metoda może być czasownikiem-pytaniem (`settingsInclude(...)`).
-- Liczby mówią, co mierzą: `listenedSeconds`, `skipAttempt`, `windowCount`. Jednostka w sufiksie tylko gdy niejasna (`Ms`, `Pct`).
+- Liczby mówią, co mierzą: `listenedSeconds`, `skipAttempt`, `windowCount`, `thresholdPercentage`. Jednostka w sufiksie tylko gdy niejasna (`Ms`).
 - Jedna litera tylko: `x`, `y`, `w`, `h`, `i`, `j` (oraz `x0`/`x1`/`y0`/`y1`) i parametry jednolinijkowych lambd.
 - Skróty tylko z listy: `def`/`defs`, `dir`, `rng`, `ctx`, `el`, `gfx`. Resztę pisz w całości (`deltaTime`, nie `dt`).
 - Kolekcje w liczbie mnogiej, mapy jako `valueByKey` (`historyByVideoId`, `bansByTarget`).
 - Callbacki zdarzeń `onX`, pozostałe funkcje mówią, co robią.
-- Nie zmieniaj nazw z API Chrome/DOM, stałych UPPER_CASE, kluczy storage ani pól kontraktu ze spec (`thresholdPct`, `maxWatchedPct`).
+- Nie zmieniaj nazw z API Chrome/DOM, stałych UPPER_CASE i kluczy storage.
 
 ### Funkcje
 

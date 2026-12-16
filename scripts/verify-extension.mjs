@@ -72,7 +72,7 @@ try {
   const initial = await page.evaluate(() => chrome.storage.local.get("settings"));
   assert.deepEqual(initial.settings, {
     enabled: true,
-    thresholdPct: 80,
+    thresholdPercentage: 80,
     cooldownMs: 48 * 60 * 60 * 1000,
     windowCount: 1,
     windowMs: 14 * 24 * 60 * 60 * 1000,
