@@ -1,9 +1,8 @@
-<!-- biome-ignore-all lint/a11y/noLabelWithoutControl: the label text comes from chrome.i18n at runtime -->
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title></title>
+    <title>YT Anti-Repeat</title>
     <style>
       body {
         margin: 0;
@@ -26,9 +25,9 @@
   <body>
     <label>
       <input id="enabled-toggle" type="checkbox" disabled />
-      <span id="enabled-label"></span>
+      <span id="enabled-label">Skip repeats on YouTube</span>
     </label>
-    <p id="enabled-status"></p>
+    <p id="enabled-status">Loading...</p>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -92,7 +92,7 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 
 - The interface is localizable in English and Polish, with English as the fallback; the language follows the browser, never a setting.
 - Every user-visible string goes into both `extension/_locales/en/messages.json` and `extension/_locales/pl/messages.json`, and is read through `translate` from `extension/src/shared/messages.ts`.
-- No user-visible text lives in HTML or TypeScript; the two locale files always have the same keys with non-empty values.
+- No user-visible text lives in script files; the popup markup may carry the English text as a startup fallback, and it must match the English locale entry. The two locale files always have the same keys with non-empty values.
 - Everything else is in English: repository documentation, issue and PR titles and bodies, review replies, comments and commit messages.
 
 ## Agent skills

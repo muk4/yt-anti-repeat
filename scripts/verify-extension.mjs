@@ -19,6 +19,7 @@ const englishPopup = {
   enabledLabel: "Skip repeats on YouTube",
   statusEnabled: "Enabled",
   statusDisabled: "Disabled",
+  statusLoading: "Loading...",
 };
 
 const locales = [
@@ -69,6 +70,15 @@ const assertLocaleBundles = () => {
   for (const language of ["en", "pl"]) {
     assert.ok(existsSync(join(distDir, `_locales/${language}/messages.json`)), `Missing the ${language} locale bundle in dist`);
   }
+};
+
+const textOfElement = (markup, elementId) => new RegExp(`id="${elementId}"[^>]*>([^<]*)<`).exec(markup)?.[1] ?? "";
+
+const assertMarkupFallback = async () => {
+  const markup = await readFile(join(distDir, "popup.html"), "utf8");
+
+  assert.equal(textOfElement(markup, "enabled-label"), englishPopup.enabledLabel, "The markup fallback must match the English locale");
+  assert.equal(textOfElement(markup, "enabled-status"), englishPopup.statusLoading, "The markup fallback must match the English locale");
 };
 
 const launchBrave = (braveExecutablePath, profileDir, language) =>
@@ -195,6 +205,7 @@ const verifyExtension = async () => {
   const manifest = await readManifest();
   assertLocalizedManifest(manifest);
   assertLocaleBundles();
+  await assertMarkupFallback();
 
   await mkdir(artifactsDir, { recursive: true });
 
