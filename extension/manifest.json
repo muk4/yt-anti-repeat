@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "YT Anti-Repeat",
+  "default_locale": "en",
+  "name": "__MSG_extensionName__",
   "version": "0.2.0",
-  "description": "Skips YouTube radio tracks you have recently listened to.",
+  "description": "__MSG_extensionDescription__",
   "permissions": ["storage"],
   "action": {
-    "default_title": "YT Anti-Repeat",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "popup.html"
   },
   "background": {

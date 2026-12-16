@@ -1,0 +1,23 @@
+{
+  "extensionName": {
+    "message": "YT Anti-Repeat"
+  },
+  "extensionDescription": {
+    "message": "Skips YouTube radio tracks you have recently listened to."
+  },
+  "actionTitle": {
+    "message": "YT Anti-Repeat"
+  },
+  "enabledToggleLabel": {
+    "message": "Skip repeats on YouTube"
+  },
+  "statusEnabled": {
+    "message": "Enabled"
+  },
+  "statusDisabled": {
+    "message": "Disabled"
+  },
+  "statusLoading": {
+    "message": "Loading..."
+  }
+}
