@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   accumulateListening,
+  type HistoryEntry,
   type ListeningSample,
   type ListeningState,
+  type ListenRecord,
   startListeningState,
   toHistoryEntry,
   validateListeningHistory,
 } from "../src/core/listening";
+import { DEFAULT_SETTINGS } from "../src/core/settings";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const sample = (overrides: Partial<ListeningSample>): ListeningSample => ({
   currentTimeSeconds: 0,
@@ -95,17 +100,51 @@ describe("accumulateListening", () => {
 });
 
 describe("toHistoryEntry", () => {
-  it("keeps the maximum across attempts and stamps the listen", () => {
-    const entry = toHistoryEntry({ maxWatchedPercentage: 70, listenedSeconds: 30 }, { lastPlayedAt: 10, maxWatchedPercentage: 80 }, 20);
+  const settings = { ...DEFAULT_SETTINGS, cooldownMs: 2 * DAY_MS, windowMs: 14 * DAY_MS };
 
-    expect(entry).toEqual({ lastPlayedAt: 20, maxWatchedPercentage: 80 });
+  const historyEntry = (overrides: Partial<ListenRecord> & Pick<ListenRecord, "recordedAt">): HistoryEntry =>
+    toHistoryEntry({
+      state: { maxWatchedPercentage: 70, listenedSeconds: 30 },
+      previousEntry: undefined,
+      isNewListen: true,
+      settings,
+      ...overrides,
+    });
+
+  it("appends a new listen and keeps the maximum across attempts", () => {
+    const entry = historyEntry({ recordedAt: 20, previousEntry: { listenTimesMs: [10], maxWatchedPercentage: 80 } });
+
+    expect(entry).toEqual({ listenTimesMs: [10, 20], maxWatchedPercentage: 80 });
   });
 
   it("creates the first entry of a track", () => {
-    expect(toHistoryEntry({ maxWatchedPercentage: 12.5, listenedSeconds: 4 }, undefined, 30)).toEqual({
-      lastPlayedAt: 30,
-      maxWatchedPercentage: 12.5,
+    expect(historyEntry({ recordedAt: 30 })).toEqual({ listenTimesMs: [30], maxWatchedPercentage: 70 });
+  });
+
+  it("does not append a listen for another flush of the same session", () => {
+    const entry = historyEntry({ recordedAt: 40, isNewListen: false, previousEntry: { listenTimesMs: [30], maxWatchedPercentage: 50 } });
+
+    expect(entry).toEqual({ listenTimesMs: [30], maxWatchedPercentage: 70 });
+  });
+
+  it("drops listens older than the longer of the cooldown and the window", () => {
+    const entry = historyEntry({
+      recordedAt: 100 * DAY_MS,
+      previousEntry: { listenTimesMs: [80 * DAY_MS, 95 * DAY_MS], maxWatchedPercentage: 50 },
     });
+
+    expect(entry.listenTimesMs).toEqual([95 * DAY_MS, 100 * DAY_MS]);
+  });
+
+  it("keeps listens inside a cooldown longer than the window", () => {
+    const longCooldown = { ...settings, cooldownMs: 30 * DAY_MS, windowMs: DAY_MS };
+    const entry = historyEntry({
+      recordedAt: 40 * DAY_MS,
+      previousEntry: { listenTimesMs: [5 * DAY_MS, 25 * DAY_MS], maxWatchedPercentage: 50 },
+      settings: longCooldown,
+    });
+
+    expect(entry.listenTimesMs).toEqual([25 * DAY_MS, 40 * DAY_MS]);
   });
 });
 
@@ -120,12 +159,15 @@ describe("validateListeningHistory", () => {
 
   it("keeps valid entries and drops corrupted ones", () => {
     const history = validateListeningHistory({
-      validTrack: { lastPlayedAt: 100, maxWatchedPercentage: 80 },
-      tooWatched: { lastPlayedAt: 100, maxWatchedPercentage: 101 },
-      negativeTime: { lastPlayedAt: -1, maxWatchedPercentage: 50 },
+      validTrack: { listenTimesMs: [100, 200], maxWatchedPercentage: 80 },
+      tooWatched: { listenTimesMs: [100], maxWatchedPercentage: 101 },
+      negativeTime: { listenTimesMs: [-1], maxWatchedPercentage: 50 },
+      textTime: { listenTimesMs: ["100"], maxWatchedPercentage: 50 },
+      noListens: { listenTimesMs: [], maxWatchedPercentage: 50 },
+      missingListens: { lastPlayedAt: 100, maxWatchedPercentage: 80 },
       notAnEntry: 5,
     });
 
-    expect(history).toEqual({ validTrack: { lastPlayedAt: 100, maxWatchedPercentage: 80 } });
+    expect(history).toEqual({ validTrack: { listenTimesMs: [100, 200], maxWatchedPercentage: 80 } });
   });
 });

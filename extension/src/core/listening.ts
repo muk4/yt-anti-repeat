@@ -1,7 +1,8 @@
 import { isFiniteNumber, isRecord } from "./guards";
+import type { Settings } from "./settings";
 
 export type HistoryEntry = {
-  lastPlayedAt: number;
+  listenTimesMs: number[];
   maxWatchedPercentage: number;
 };
 
@@ -57,15 +58,31 @@ export const accumulateListening = (state: ListeningState, sample: ListeningSamp
   };
 };
 
-export const toHistoryEntry = (state: ListeningState, previousEntry: HistoryEntry | undefined, recordedAt: number): HistoryEntry => ({
-  lastPlayedAt: recordedAt,
-  maxWatchedPercentage: Math.max(state.maxWatchedPercentage, previousEntry?.maxWatchedPercentage ?? MIN_PERCENTAGE),
-});
+export type ListenRecord = {
+  state: ListeningState;
+  previousEntry: HistoryEntry | undefined;
+  recordedAt: number;
+  isNewListen: boolean;
+  settings: Settings;
+};
+
+export const toHistoryEntry = ({ state, previousEntry, recordedAt, isNewListen, settings }: ListenRecord): HistoryEntry => {
+  const listenRetentionMs = Math.max(settings.cooldownMs, settings.windowMs);
+  const retainedListenTimesMs = (previousEntry?.listenTimesMs ?? []).filter((listenTimeMs) => recordedAt - listenTimeMs <= listenRetentionMs);
+
+  return {
+    listenTimesMs: isNewListen ? [...retainedListenTimesMs, recordedAt] : retainedListenTimesMs,
+    maxWatchedPercentage: Math.max(state.maxWatchedPercentage, previousEntry?.maxWatchedPercentage ?? MIN_PERCENTAGE),
+  };
+};
+
+const isValidListenTime = (value: unknown): value is number => isFiniteNumber(value) && value >= 0;
 
 const isHistoryEntry = (value: unknown): value is HistoryEntry =>
   isRecord(value) &&
-  isFiniteNumber(value.lastPlayedAt) &&
-  value.lastPlayedAt >= 0 &&
+  Array.isArray(value.listenTimesMs) &&
+  value.listenTimesMs.length > 0 &&
+  value.listenTimesMs.every(isValidListenTime) &&
   isFiniteNumber(value.maxWatchedPercentage) &&
   value.maxWatchedPercentage >= MIN_PERCENTAGE &&
   value.maxWatchedPercentage <= MAX_PERCENTAGE;

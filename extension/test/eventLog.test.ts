@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { appendEvent, attemptEvent, decisionEvent, exhaustedEvent, isLogEvent, type LogEvent, progressEvent, skipEvent } from "../src/core/eventLog";
+import {
+  appendEvent,
+  attemptEvent,
+  decisionEvent,
+  exhaustedEvent,
+  isLogEvent,
+  type LogEvent,
+  progressEvent,
+  settingsEvent,
+  skipEvent,
+} from "../src/core/eventLog";
 
 describe("log event builders", () => {
   it("stamps an attempt with the supplied time and source", () => {
@@ -51,6 +61,14 @@ describe("log event builders", () => {
       type: "exhausted",
       videoId: "videoA",
       candidatesChecked: 7,
+    });
+  });
+
+  it("builds a settings entry with only the changed fields", () => {
+    expect(settingsEvent({ now: 6000, changed: { cooldownMs: 1000 } })).toEqual({
+      t: 6000,
+      type: "settings",
+      changed: { cooldownMs: 1000 },
     });
   });
 });
