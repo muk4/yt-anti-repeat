@@ -41,7 +41,7 @@ Prepare the temporary profile before recording:
 
 1. Open `brave://components`, trigger an update, and wait until the Brave Ad Block versions are not `0.0.0.0`. Warm the profile on `youtube.com`.
 2. In `Default/Preferences`, pin the extension with `extensions.pinned_extensions = [extensionId]` and `extensions.pinned_by_default = true`. Set `session.restore_on_startup = 5` so a restart does not reopen the previous tabs.
-3. In `Local State`, set `brave.p3a.notice_acknowledged = true` and `brave.p3a.enabled = false` to remove the P2A infobar.
+3. In `Local State`, set `brave.p3a.notice_acknowledged = true` and `brave.p3a.enabled = false` to remove the P3A notice infobar (Brave Privacy Preserving Product Analytics).
 4. Set the YouTube site Shields to aggressive in `profile.content_settings.exceptions`: `shieldsAds` and `trackers` to `2`, `cosmeticFilteringV2` to `{ "cosmeticFilteringV2": 1 }`, and `braveShields` to `1`.
 5. Dismiss the YouTube consent dialog by clicking the localized reject button. Do not rely on a headless browser: it is muted and often does not autoplay.
 
@@ -97,7 +97,7 @@ Do not use a release asset or a prerelease as a video host. Do not commit the MP
 
 - Playwright's defaults disable the component updater, so Brave has no ad block lists on a fresh profile.
 - Headless Brave is muted and may not autoplay. Use a headful window and remove `--mute-audio`.
-- A fresh profile shows the consent dialog and the P2A infobar. Patch `Preferences` and `Local State`, then dismiss consent.
+- A fresh profile shows the consent dialog and the P3A infobar. Patch `Preferences` and `Local State`, then dismiss consent.
 - YouTube changes the queue DOM. Read the playlist index from the row anchor, not from a hardcoded attribute.
 - `gh` older than 2.99 has no `--attach`. Update it before publishing.
 - A release tag triggers CI and pollutes the Releases page. Attach the video to the comment instead.
