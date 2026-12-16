@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YT Anti-Repeat",
   "version": "0.2.0",
-  "description": "Anti-repeat rules and settings for YouTube radio.",
+  "description": "Skips YouTube radio tracks you have recently listened to.",
   "permissions": ["storage"],
   "action": {
     "default_title": "YT Anti-Repeat",
