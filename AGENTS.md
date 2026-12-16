@@ -1,102 +1,102 @@
 # yt-anti-repeat
 
-Rozszerzenie do Brave/Chromium (Manifest V3), które pilnuje, żeby algorytm YouTube nie zapętlał tej samej muzyki: docelowo samo pomija utwory już słyszane według reguł powtarzalności. Na razie repo ma build, ustawienia i popup; logika decyzji wchodzi kolejnymi ticketami.
+Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music: it will skip tracks you have already heard according to repeat rules. For now the repo has the build, settings and popup; decision logic lands in later tickets.
 
-- `extension/src/` - źródła w TypeScripcie; build do `extension/dist/`, i to ten katalog ładuje się w `brave://extensions` jako unpacked. `npm run build`, `npm test`, `npm run verify`.
-- `extension/test/` - testy Vitest czystych modułów.
-- `scripts/` - build i harness weryfikujący rozszerzenie w Brave.
+- `extension/src/` - TypeScript sources; build to `extension/dist/`, and that directory is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run verify`.
+- `extension/test/` - Vitest tests for pure modules.
+- `scripts/` - build and harness verifying the extension in Brave.
 
-## Publiczne repo
+## Public repo
 
-Repo jest publiczne. Przed `git push` sprawdź, czy commit nie zawiera danych wrażliwych: kluczy API, tokenów, haseł, prywatnych adresów czy ścieżek. Jeśli cokolwiek jest potencjalnie problematyczne, zapytaj użytkownika i poczekaj na potwierdzenie, zanim wypchniesz.
+The repo is public. Before `git push`, check that the commit contains no sensitive data: API keys, tokens, passwords, private addresses or paths. If anything looks problematic, ask the user and wait for confirmation before pushing.
 
-## Zasady dla agentów
+## Rules for agents
 
-Ten plik jest jedynym źródłem zasad agenta w repo.
+This file is the only source of agent rules in the repo.
 
-### Bez komentarzy
+### No comments
 
-Nie pisz komentarzy w kodzie ani w plikach konfiguracyjnych. Kod i nazewnictwo mają same się opisywać i być czytelne: jeśli coś wymaga komentarza, żeby było zrozumiałe, zmień nazwę albo strukturę kodu.
+Do not write comments in code or config files. Code and naming must explain themselves: if something needs a comment to be understandable, change the name or the structure instead.
 
-Wyjątek: dyrektywy dla narzędzi, np. `// biome-ignore lint/...: powód` albo `// @ts-expect-error powód`. Używaj ich tylko wtedy, gdy nie da się inaczej, zawsze z krótkim powodem i jak najwęższym zasięgiem (jedna instrukcja, a nie cały plik).
+Exception: tool directives such as `// biome-ignore lint/...: reason` or `// @ts-expect-error reason`. Use them only when nothing else works, always with a short reason and the narrowest possible scope (one statement, not a whole file).
 
-Dotyczy to też CSS, HTML i plików konfiguracyjnych (`tsconfig.json`, `package.json`).
+This also applies to CSS, HTML and config files (`tsconfig.json`, `package.json`).
 
-### Bez półpauz i pauz
+### No en or em dashes
 
-Nie używaj półpauzy (U+2013) ani pauzy (U+2014) nigdzie: w kodzie, tekstach UI, README, commitach i komentarzach do PR. Zamiast nich pisz zwykły myślnik (-).
+Do not use the en dash (U+2013) or em dash (U+2014) anywhere: in code, UI text, README, commits or PR comments. Use a plain hyphen (-) instead.
 
-### Puste linie
+### Blank lines
 
-Formatter (Biome) nie dodaje pustych linii, więc trzymaj się tych zasad samodzielnie:
+The formatter (Biome) does not add blank lines, so follow these rules yourself:
 
-- pusta linia przed `return`, chyba że jest jedyną instrukcją w bloku,
-- pusta linia przed i po wielolinijkowych blokach `if`/`for`/`while`/`switch`/`try`,
-- pusta linia po grupie deklaracji `const`/`let`, przed dalszą logiką,
-- bez pustej linii zaraz po `{` i zaraz przed `}`,
-- puste linie dzielą funkcję na logiczne kroki, ale najwyżej jedna z rzędu.
+- a blank line before `return` unless it is the only statement in the block,
+- a blank line before and after multi-line `if`/`for`/`while`/`switch`/`try` blocks,
+- a blank line after a group of `const`/`let` declarations, before further logic,
+- no blank line right after `{` or right before `}`,
+- blank lines split a function into logical steps, but at most one in a row.
 
-### Nazewnictwo
+### Naming
 
-- Bool: prefiks is/has/can/should (`isEnabled`, `hasSettings`), nazwy pozytywne. Metoda może być czasownikiem-pytaniem (`settingsInclude(...)`).
-- Liczby mówią, co mierzą: `listenedSeconds`, `skipAttempt`, `windowCount`, `thresholdPercentage`. Jednostka w sufiksie tylko gdy niejasna (`Ms`).
-- Jedna litera tylko: `x`, `y`, `w`, `h`, `i`, `j` (oraz `x0`/`x1`/`y0`/`y1`) i parametry jednolinijkowych lambd.
-- Skróty tylko z listy: `def`/`defs`, `dir`, `rng`, `ctx`, `el`, `gfx`. Resztę pisz w całości (`deltaTime`, nie `dt`).
-- Kolekcje w liczbie mnogiej, mapy jako `valueByKey` (`historyByVideoId`, `bansByTarget`).
-- Callbacki zdarzeń `onX`, pozostałe funkcje mówią, co robią.
-- Nie zmieniaj nazw z API Chrome/DOM, stałych UPPER_CASE i kluczy storage.
+- Booleans: is/has/can/should prefix (`isEnabled`, `hasSettings`), positive names. A method may be a yes/no verb (`settingsInclude(...)`).
+- Numbers say what they measure: `listenedSeconds`, `skipAttempt`, `windowCount`, `thresholdPercentage`. Put the unit in the suffix only when it is unclear (`Ms`).
+- Single letters only: `x`, `y`, `w`, `h`, `i`, `j` (plus `x0`/`x1`/`y0`/`y1`) and parameters of one-line lambdas.
+- Abbreviations only from the list: `def`/`defs`, `dir`, `rng`, `ctx`, `el`, `gfx`. Spell the rest out (`deltaTime`, not `dt`).
+- Collections in plural, maps as `valueByKey` (`historyByVideoId`, `bansByTarget`).
+- Event callbacks as `onX`; other functions say what they do.
+- Do not rename Chrome/DOM APIs, UPPER_CASE constants or storage keys.
 
-### Funkcje
+### Functions
 
-- Jedna funkcja, jedno zadanie, w limitach Biome (60 linii, złożoność kognitywna 15).
-- Jeśli kusi Cię nagłówek sekcji w funkcji, wydziel ją do funkcji, której nazwa powie to samo.
-- Bez zagnieżdżonych ternary: funkcja z wczesnym `return`.
+- One function, one job, within Biome limits (60 lines, cognitive complexity 15).
+- If you want a section header inside a function, extract a function whose name says the same thing.
+- No nested ternaries: use early `return`.
 
-### Typy
+### Types
 
-- Bez `any`, `as unknown as` i `as X` dla uciszenia kompilatora. Zamiast rzutowania napisz type guard (`isRecord(value): value is Record<string, unknown>`). Dozwolone: `as const`, zawężanie literałów do unii, `event.target as Node` w DOM.
-- Bez krotek jako struktur danych: obiekt z nazwanymi polami (`{ videoId, reason }`, nie `[string, string]`).
-- Bez stringów-sentineli w uniach z klasami: unia z dyskryminatorem `kind`.
-- Bez defensywnych checków na to, co gwarantują typy, i bez `try/catch`, który tylko loguje albo rzuca dalej.
+- No `any`, `as unknown as` or `as X` to silence the compiler. Write a type guard instead (`isRecord(value): value is Record<string, unknown>`). Allowed: `as const`, narrowing literals to a union, `event.target as Node` in the DOM.
+- No tuples as data structures: use an object with named fields (`{ videoId, reason }`, not `[string, string]`).
+- No sentinel strings in unions with classes: use a discriminated union with `kind`.
+- No defensive checks for what types already guarantee, and no `try/catch` that only logs or rethrows.
 
-### Bez duplikacji i martwego kodu
+### No duplication or dead code
 
-- Zanim napiszesz helper, sprawdź `extension/src/shared/` i istniejące moduły.
-- Wyrażenie powtórzone w trzech miejscach staje się funkcją.
-- Nieużywane eksporty, parametry i gałęzie usuwaj, nie zostawiaj ich na zapas.
+- Before writing a helper, check `extension/src/shared/` and the existing modules.
+- An expression repeated in three places becomes a function.
+- Remove unused exports, parameters and branches; do not keep them just in case.
 
-### Moduły
+### Modules
 
-- Plik to jedno pojęcie: moduł razem z jego typami i helperami. Kilka eksportów w pliku jest OK, jeśli zmieniają się z tego samego powodu.
-- Eksportuj tylko to, czego używa inny plik.
-- Funkcje zamiast klas bez stanu. Klasa tylko wtedy, gdy ma stan i cykl życia.
-- Typy obok kodu, który ich używa. Wspólny plik typów tylko dla kontraktów danych między modułami (`Settings` używany przez popup i service worker).
-- Named exports, bez `export default` i bez barrel files.
-- Bez plików-worków (`utils`, `helpers`, `misc`): nazwa pliku mówi, jakie pojęcie zawiera.
-- Plik z funkcjami camelCase (`settings.ts`, `storage.ts`).
-- Foldery według domen, nie według rodzaju: `extension/src/shared/` trzyma kontrakty i adaptery używane przez kilka entry pointów, entry pointy leżą bezpośrednio w `extension/src/`, testy w `extension/test/`, narzędzia w `scripts/`. Bez folderów typu `types/`, `interfaces/`, `utils/`.
-- Nie wydzielaj kawałka funkcji do osobnego pliku tylko po to, żeby był krótszy: logika trafia do modułu, do którego należy.
+- A file is one concept: a module together with its types and helpers. Several exports per file are fine when they change for the same reason.
+- Export only what another file uses.
+- Functions over stateless classes. A class only when it has state and a lifecycle.
+- Types next to the code that uses them. A shared type file only for data contracts between modules (`Settings` used by the popup and the service worker).
+- Named exports, no `export default` and no barrel files.
+- No junk-drawer files (`utils`, `helpers`, `misc`): the file name says which concept it holds.
+- A file with functions uses camelCase (`settings.ts`, `storage.ts`).
+- Folders by domain, not by kind: `extension/src/shared/` holds contracts and adapters used by several entry points, entry points live directly in `extension/src/`, tests in `extension/test/`, tooling in `scripts/`. No folders such as `types/`, `interfaces/`, `utils/`.
+- Do not extract part of a function into a separate file just to make it shorter: the logic belongs to the module it serves.
 
-### Liczby i teksty
+### Numbers and text
 
-- Wartości do strojenia (progi, czasy, limity) trzymaj w `DEFAULT_SETTINGS` pod nazwą.
-- Powtarzające się teksty UI i klucze storage też dostają nazwaną stałą, gdy pojawiają się więcej niż raz.
+- Keep tuning values (thresholds, times, limits) in `DEFAULT_SETTINGS` under a name.
+- Repeated UI text and storage keys also get a named constant when used more than once.
 
-### Formatowanie i sprawdzanie
+### Formatting and checks
 
-- Po każdej edycji plików uruchom `npm run format`.
-- Przed zakończeniem zadania uruchom `npm run check`, `npx tsc --noEmit`, `npm test` i `npm run build`.
+- After every file edit, run `npm run format`.
+- Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
 
 ## Agent skills
 
 ### Issue tracker
 
-Zgłoszenia żyją w GitHub Issues (`muk4/yt-anti-repeat`, przez `gh` CLI). Szczegóły w `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`muk4/yt-anti-repeat`, through the `gh` CLI). Details in `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Pięć domyślnych ról triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Szczegóły w `docs/agents/triage-labels.md`.
+Five default triage roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Details in `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Layout single-context: `GLOSSARY.md` i `docs/adr/` w korzeniu repo, tworzone leniwie przez `/domain-modeling`. Szczegóły w `docs/agents/domain.md`.
+Single-context layout: `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily by `/domain-modeling`. Details in `docs/agents/domain.md`.

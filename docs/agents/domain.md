@@ -1,18 +1,18 @@
 # Domain Docs
 
-Jak skille inżynierskie mają czytać dokumentację domenową tego repo.
+How engineering skills should read this repo's domain documentation.
 
-## Zanim zaczniesz eksplorować, przeczytaj
+## Before you start exploring, read
 
-- **`GLOSSARY.md`** w korzeniu repo, albo
-- **`GLOSSARY-MAP.md`** w korzeniu, jeśli istnieje: wskazuje po jednym `GLOSSARY.md` na kontekst. Czytaj te istotne dla tematu.
-- **`docs/adr/`**: przeczytaj ADR-y dotyczące obszaru, w którym pracujesz.
+- **`GLOSSARY.md`** at the repo root, or
+- **`GLOSSARY-MAP.md`** at the root if it exists: it points to one `GLOSSARY.md` per context. Read the ones relevant to the topic.
+- **`docs/adr/`**: read the ADRs covering the area you are working in.
 
-Jeśli któregoś z tych plików nie ma, **idź dalej po cichu**. Nie zgłaszaj braku, nie proponuj tworzenia ich na zapas. Skill `/domain-modeling` (osiągalny przez `/grill-with-docs` i `/improve-codebase-architecture`) tworzy je leniwie, gdy terminy lub decyzje faktycznie się krystalizują.
+If any of these files is missing, **move on silently**. Do not report the absence, do not propose creating them ahead of time. The `/domain-modeling` skill (reachable through `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually crystallize.
 
-## Struktura plików
+## File structure
 
-To repo jest single-context:
+This repo is single-context:
 
 ```
 /
@@ -22,25 +22,25 @@ To repo jest single-context:
 └── extension/
 ```
 
-Gdyby pojawił się drugi bounded context, migracja na multi-context wygląda tak:
+If a second bounded context appeared, migration to multi-context looks like this:
 
 ```
 /
 ├── GLOSSARY-MAP.md
-├── docs/adr/                          ← decyzje systemowe
+├── docs/adr/                          # system decisions
 └── extension/
     ├── GLOSSARY.md
-    └── docs/adr/                      ← decyzje kontekstu
+    └── docs/adr/                      # context decisions
 ```
 
-## Używaj słownika z glosariusza
+## Use the glossary vocabulary
 
-Gdy wynik pracy nazywa pojęcie domenowe (tytuł issue, propozycja refaktoru, hipoteza, nazwa testu), użyj terminu z `GLOSSARY.md`. Nie dryfuj w kierunku synonimów, których glosariusz jawnie unika.
+When the output names a domain concept (issue title, refactor proposal, hypothesis, test name), use the term from `GLOSSARY.md`. Do not drift toward synonyms the glossary explicitly avoids.
 
-Jeśli pojęcia nie ma w glosariuszu, to sygnał: albo wymyślasz język, którego projekt nie używa (przemyśl), albo jest realna luka (odnotuj dla `/domain-modeling`).
+If the concept is missing from the glossary, that is a signal: either you are inventing language the project does not use (think again), or there is a real gap (note it for `/domain-modeling`).
 
-## Zgłaszaj konflikty z ADR
+## Report conflicts with ADRs
 
-Jeśli twoja praca przeczy istniejącemu ADR-owi, pokaż to wprost, zamiast po cichu nadpisywać:
+If your work contradicts an existing ADR, state it plainly instead of silently overriding:
 
-> _Sprzeczne z ADR-0007 (…), ale warto otworzyć, bo…_
+> _Conflicts with ADR-0007 (...), but worth opening because..._
