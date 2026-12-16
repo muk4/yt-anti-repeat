@@ -13,7 +13,7 @@ Everything in this playbook and in new demo assets is in English: title cards, c
 - Use short captions to label a phase. Do not use captions to claim something the footage does not show.
 - Record audio. The pause, the silence and the allowed track must be audible.
 - Keep one real-time pass, then add a slow replay for the transition that is too quick to follow.
-- Target 30 to 40 seconds. The audio may start after the title, the loaded browser and the page load.
+- Keep it as short as the ticket needs. The length follows the behavior being shown; do not pad it. The audio may start after the title, the loaded browser and the page load.
 
 ## Prerequisites
 
@@ -66,7 +66,7 @@ Probe `#movie_player.ad-showing` during the whole recording. If an ad appears, f
 - Crop or pad the bottom of the window to hide YouTube performance warnings. Do not crop out the URL bar or the queue panel.
 - Keep captions short and in English. Label loading, scrub, return, skip and the allowed track.
 - Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills.
-- Output H.264 with AAC audio, 1600x900, 30 to 40 seconds.
+- Output H.264 with AAC audio at 1600x900. The duration follows the evidence; do not pad it.
 
 ## Publishing
 
