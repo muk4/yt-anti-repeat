@@ -1,5 +1,5 @@
-import { translate, translateDocument } from "./shared/messages";
-import type { Settings } from "./shared/settings";
+import type { Settings } from "./core/settings";
+import { translate, translateDocument } from "./shared/i18n";
 import { loadSettings, saveSettings } from "./shared/storage";
 
 const enabledToggle = document.querySelector<HTMLInputElement>("#enabled-toggle");

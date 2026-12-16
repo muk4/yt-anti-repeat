@@ -1,6 +1,6 @@
 # yt-anti-repeat
 
-Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music: it will skip tracks you have already heard according to repeat rules. For now the repo has the build, settings and popup; decision logic lands in later tickets.
+Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music by skipping tracks you have already heard according to repeat rules.
 
 - `extension/src/` - TypeScript sources; build to `extension/dist/`, and that directory is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run check`, `npm run format`, `npm run verify`.
 - `extension/test/` - Vitest tests for pure modules.
@@ -74,7 +74,7 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 - Named exports, no `export default` and no barrel files.
 - No junk-drawer files (`utils`, `helpers`, `misc`): the file name says which concept it holds.
 - A file with functions uses camelCase (`settings.ts`, `storage.ts`).
-- Folders by domain, not by kind: `extension/src/shared/` holds contracts and adapters used by several entry points, entry points live directly in `extension/src/`, tests in `extension/test/`, tooling in `scripts/`. No folders such as `types/`, `interfaces/`, `utils/`.
+- Folders by role, not by kind: `extension/src/core/` holds the pure rules (no DOM, no `chrome.*`), `extension/src/shared/` holds contracts and adapters used by several entry points, entry points live directly in `extension/src/`, tests in `extension/test/`, tooling in `scripts/`. No folders such as `types/`, `interfaces/`, `utils/`.
 - Do not extract part of a function into a separate file just to make it shorter: the logic belongs to the module it serves.
 
 ### Numbers and text
@@ -91,7 +91,7 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 ### Language
 
 - The interface is localizable in English and Polish, with English as the fallback; the language follows the browser, never a setting.
-- Every user-visible string goes into both `extension/_locales/en/messages.json` and `extension/_locales/pl/messages.json`; markup binds it with `data-i18n="key"`, and scripts read it through `translate` from `extension/src/shared/messages.ts`.
+- Every user-visible string goes into both `extension/_locales/en/messages.json` and `extension/_locales/pl/messages.json`; markup binds it with `data-i18n="key"`, and scripts read it through `translate` from `extension/src/shared/i18n.ts`.
 - No user-visible text lives in script files; the popup markup may carry the English text as a startup fallback, and it must match the English locale entry. The two locale files always have the same keys with non-empty values.
 - Everything else is in English: repository documentation, issue and PR titles and bodies, review replies, comments and commit messages.
 

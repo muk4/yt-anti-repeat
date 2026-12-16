@@ -1,3 +1,5 @@
+import { isFiniteNumber, isRecord } from "./guards";
+
 export type Settings = {
   enabled: boolean;
   thresholdPercentage: number;
@@ -21,8 +23,6 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
-const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-
 const isPercent = (value: unknown): value is number => isFiniteNumber(value) && value >= 1 && value <= 100;
 
 const isNonNegativeNumber = (value: unknown): value is number => isFiniteNumber(value) && value >= 0;
@@ -30,8 +30,6 @@ const isNonNegativeNumber = (value: unknown): value is number => isFiniteNumber(
 const isPositiveNumber = (value: unknown): value is number => isFiniteNumber(value) && value > 0;
 
 const isPositiveCount = (value: unknown): value is number => isFiniteNumber(value) && Number.isInteger(value) && value >= 1;
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 const pickValid = <T>(value: unknown, isValid: (candidate: unknown) => candidate is T, defaultValue: T): T => (isValid(value) ? value : defaultValue);
 
