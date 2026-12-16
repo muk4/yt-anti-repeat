@@ -24,40 +24,25 @@ Everything in this playbook and in new demo assets is in English: title cards, c
 
 ## Setup
 
-Launch Brave through Playwright. Remove the defaults that disable the ad block updater and mute the audio:
+Prepare a temporary profile with `createDemoProfile` and `prepareDemoProfile` from `scripts/demo/brave-demo.mjs`. The preparation launches a hidden Brave, downloads the Brave Ad Block components, warms the profile on `youtube.com`, pins the extension, disables the P3A notice and sets the YouTube Shields to aggressive.
 
-```text
-ignoreDefaultArgs:
-  --disable-extensions
-  --no-sandbox
-  --mute-audio
-  --disable-component-update
-  --disable-background-networking
-```
+`launchDemoBrave` then opens the headful window at 1600x1000 at the top left with `--force-device-scale-factor=1`, `--autoplay-policy=no-user-gesture-required`, `--lang=en` and the unpacked `extension/dist/`, and removes the Playwright defaults that disable the ad block updater and mute the audio.
 
-Use a headful window at 1600x1000 at the top left, `--force-device-scale-factor=1`, `--lang=en`, and the unpacked `extension/dist/`. Headless Brave is muted and often does not autoplay.
-
-Prepare the temporary profile before recording:
-
-1. Open `brave://components`, trigger an update, and wait until the Brave Ad Block versions are not `0.0.0.0`. Warm the profile on `youtube.com`.
-2. In `Default/Preferences`, pin the extension with `extensions.pinned_extensions = [extensionId]` and `extensions.pinned_by_default = true`. Set `session.restore_on_startup = 5` so a restart does not reopen the previous tabs.
-3. In `Local State`, set `brave.p3a.notice_acknowledged = true` and `brave.p3a.enabled = false` to remove the P3A notice infobar (Brave Privacy Preserving Product Analytics).
-4. Set the YouTube site Shields to aggressive in `profile.content_settings.exceptions`: `shieldsAds` and `trackers` to `2`, `cosmeticFilteringV2` to `{ "cosmeticFilteringV2": 1 }`, and `braveShields` to `1`.
-5. Dismiss the YouTube consent dialog by clicking the localized reject button.
+Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording.
 
 ## Recording
 
 1. Start with a short title card.
 2. Show the loaded browser with no video for about 3 seconds. The YouTube home page with the toolbar is enough.
 3. Navigate to the video page and let the loading state be visible before the track starts.
-4. Start `MediaRecorder` on `video.captureStream()` after playback has started. Save the audio as WebM and stop the recorder after the capture.
+4. Start the audio with `startAudioCapture` after playback has started and stop it with `stopAudioCapture` after the capture.
 5. For the threshold demo, create the listening history with real playback: play a few seconds, scrub to about 85 percent, play about 5 seconds more, and then enter the track again as an automatic entry. The scrub and playback are the evidence, not seeded storage.
 6. Enter the repeat through a non-gesture path, such as a programmatic queue row click or the player API. A real tile click is a user gesture and must play by design, so it cannot demonstrate the threshold rule. The queue index comes from the row anchor, not from a hardcoded attribute.
 7. Hold the pause long enough to hear the silence, then hold the first allowed track long enough to hear it play.
-8. Capture the window with `PrintWindow` rather than the desktop; it renders only the Brave window even when another app is on top. Record at 30 frames per second, save `timestamps.txt`, and store the phase times and the storage evidence in JSON.
+8. Capture the window with `startWindowCapture` and `stopWindowCapture`, targeting 30 frames per second. Turn `timestamps.txt` into the ffconcat list with `writeFrameTimeline` and store the phase times and the storage evidence in JSON.
 9. Record the restart in a second window and show the same toolbar with an empty badge.
 
-Probe `#movie_player.ad-showing` during the whole recording. If an ad appears, fix the ad block components or the Shields level and record again.
+Probe `#movie_player.ad-showing` during the whole recording with `createAdProbe`. If an ad appears, fix the ad block components or the Shields level and record again.
 
 ## Editing
 
@@ -65,7 +50,7 @@ Probe `#movie_player.ad-showing` during the whole recording. If an ad appears, f
 - Use a 3x slow replay of the actual transition. Keep the replay muted and label it.
 - Crop or pad the bottom of the window to hide YouTube performance warnings; keep the URL bar and the queue panel visible.
 - Keep captions short and in English. Label loading, scrub, return, skip and the allowed track.
-- Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills.
+- Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills. A `MediaRecorder` WebM carries no duration metadata, so read the length from the offsets, not from the container.
 - Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence.
 
 ## Publishing
@@ -95,14 +80,47 @@ The MP4 and raw captures stay out of the repository. GitHub starts an embedded v
 
 ## Harness
 
-The cleaned harness is a follow-up and will live in `scripts/demo/`:
+The reusable pieces live in `scripts/demo/`:
 
 ```text
 scripts/demo/
-  record.mjs
-  capture-window.ps1
-  edit.mjs
-  config.json
+  brave-demo.mjs       temporary profile, ad block components, aggressive Shields, pinned icon, launch
+  capture-window.ps1   PrintWindow loop over one window of one process
+  window-capture.mjs   starts and stops the loop, builds the ffconcat timeline from timestamps.txt
+  audio-capture.mjs    MediaRecorder over video.captureStream(), saved as WebM
+  youtube.mjs          consent dismissal, playback wait, ad probe
 ```
 
-The harness is not part of CI because it needs Windows, Brave, ffmpeg and real YouTube. Until it lands, follow the manual steps above.
+The scenario belongs to the ticket and is not committed; put it in `.artifacts/`, which is gitignored. It imports the pieces and keeps only the ticket's page, actions and evidence:
+
+```js
+import { createDemoProfile, launchDemoBrave, prepareDemoProfile } from "../scripts/demo/brave-demo.mjs";
+import { startAudioCapture, stopAudioCapture } from "../scripts/demo/audio-capture.mjs";
+import { startWindowCapture, stopWindowCapture, writeFrameTimeline } from "../scripts/demo/window-capture.mjs";
+import { createAdProbe, dismissYoutubeConsent, waitForPlayback } from "../scripts/demo/youtube.mjs";
+
+const profileDir = await createDemoProfile();
+await prepareDemoProfile({ profileDir });
+const browserContext = await launchDemoBrave({ profileDir });
+const page = browserContext.pages()[0] ?? (await browserContext.newPage());
+await page.goto("https://www.youtube.com/");
+await dismissYoutubeConsent(page);
+
+const capture = await startWindowCapture({ outputDir: "capture/live" });
+const adProbe = createAdProbe(page);
+
+await page.goto(ticketUrl);
+await waitForPlayback(page);
+const audio = await startAudioCapture(page);
+await ticketActions(page);
+
+adProbe.stop();
+await stopAudioCapture(page, audio, "capture/live/audio.webm");
+await stopWindowCapture(capture, "capture/live");
+await writeFrameTimeline("capture/live");
+await browserContext.close();
+```
+
+The ffconcat durations come from the real capture times, so a frame the capture loop misses does not shift the audio, and the encode at 30 fps only duplicates frames where the capture was slower.
+
+The harness needs Windows, Brave, ffmpeg and real YouTube, so it stays out of CI.
