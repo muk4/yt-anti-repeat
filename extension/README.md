@@ -40,6 +40,6 @@ Buduje artefakt i uruchamia Brave na osobnym, tymczasowym profilu z załadowanym
 
 - `src/shared/settings.ts` - typ `Settings`, wartości domyślne i walidacja.
 - `src/shared/storage.ts` - odczyt i zapis ustawień w `chrome.storage.local`.
-- `src/background.ts` - przy instalacji usuwa osierocony klucz `enabled` z `chrome.storage.sync` i zakłada domyślne ustawienia.
+- `src/background.ts` - przy instalacji zakłada domyślne ustawienia.
 - `src/popup.*` - przełącznik główny zapisany w ustawieniach.
 - Strona YouTube nie jest jeszcze w ogóle dotykana: brak content scriptów i logiki decyzji.
