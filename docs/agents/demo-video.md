@@ -54,7 +54,7 @@ Prepare the temporary profile before recording:
 5. Create the listening history with real playback: play a few seconds, scrub to about 85 percent, play about 5 seconds more, and then enter the track again as an automatic entry. Do not seed the history through storage for the final recording; the scrub and playback are the evidence.
 6. Enter the repeat through a non-gesture path, such as a programmatic queue row click or the player API. A real tile click is a user gesture and must play by design, so it cannot demonstrate the threshold rule.
 7. Hold the pause long enough to hear the silence, then hold the first allowed track long enough to hear it play.
-8. Capture the window with `PrintWindow` rather than the desktop. Record about 10 frames per second, save `timestamps.txt`, and store the phase times and the storage evidence in JSON.
+8. Capture the window with `PrintWindow` rather than the desktop. Record at 30 frames per second, save `timestamps.txt`, and store the phase times and the storage evidence in JSON.
 9. Record the restart in a second window and show the same toolbar with an empty badge.
 
 Probe `#movie_player.ad-showing` during the whole recording. If an ad appears, fix the ad block components or the Shields level and record again; do not hide it in the edit.
@@ -66,7 +66,7 @@ Probe `#movie_player.ad-showing` during the whole recording. If an ad appears, f
 - Crop or pad the bottom of the window to hide YouTube performance warnings. Do not crop out the URL bar or the queue panel.
 - Keep captions short and in English. Label loading, scrub, return, skip and the allowed track.
 - Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills.
-- Output H.264 with AAC audio at 1600x900. The duration follows the evidence; do not pad it.
+- Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence; do not pad it.
 
 ## Publishing
 
