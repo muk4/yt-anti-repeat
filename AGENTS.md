@@ -4,6 +4,10 @@ Rozszerzenie do Brave/Chromium (Manifest V3), które pilnuje, żeby algorytm You
 
 - `extension/` — rozszerzenie bez build stepu, ładowane w `brave://extensions` jako unpacked.
 
+## Publiczne repo
+
+Repo jest publiczne. Przed `git push` sprawdź, czy commit nie zawiera danych wrażliwych: kluczy API, tokenów, haseł, prywatnych adresów czy ścieżek. Jeśli cokolwiek jest potencjalnie problematyczne, zapytaj użytkownika i poczekaj na potwierdzenie, zanim wypchniesz.
+
 ## Agent skills
 
 ### Issue tracker
