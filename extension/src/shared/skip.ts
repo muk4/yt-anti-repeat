@@ -13,18 +13,14 @@ export type SkipPlanInput = {
   isAllowed: (videoId: string) => boolean;
 };
 
-const isAheadOfCurrent = (row: QueueRow, currentRow: QueueRow | undefined, currentVideoId: string): boolean => {
-  if (row.videoId === currentVideoId) {
-    return false;
-  }
-
-  return currentRow === undefined ? true : row.index > currentRow.index;
-};
-
 export const firstAllowedQueueRow = (rows: QueueRow[], currentVideoId: string, isAllowed: (videoId: string) => boolean): QueueRow | undefined => {
   const currentRow = rows.find((row) => row.videoId === currentVideoId);
 
-  return rows.find((row) => isAheadOfCurrent(row, currentRow, currentVideoId) && isAllowed(row.videoId));
+  if (currentRow === undefined) {
+    return undefined;
+  }
+
+  return rows.find((row) => row.index > currentRow.index && row.videoId !== currentVideoId && isAllowed(row.videoId));
 };
 
 export const planSkipStep = ({ rows, currentVideoId, attemptsUsed, maxSkipAttempts, isAllowed }: SkipPlanInput): SkipPlan => {

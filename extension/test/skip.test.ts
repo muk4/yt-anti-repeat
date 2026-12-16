@@ -31,15 +31,15 @@ describe("firstAllowedQueueRow", () => {
     expect(firstAllowedQueueRow(rows, "currentTrack", () => true)).toBeUndefined();
   });
 
-  it("evaluates all rows in order when the current track is not in the queue", () => {
+  it("does not use or evaluate the panel when the current track is not in the queue", () => {
     const evaluated: string[] = [];
     const row = firstAllowedQueueRow(queueRows, "notInQueue", (videoId) => {
       evaluated.push(videoId);
-      return videoId === "blockedTrack";
+      return true;
     });
 
-    expect(row).toEqual({ index: 2, videoId: "blockedTrack" });
-    expect(evaluated).toEqual(["alreadyPlayed", "currentTrack", "blockedTrack"]);
+    expect(row).toBeUndefined();
+    expect(evaluated).toEqual([]);
   });
 
   it("stops evaluating once a row is allowed", () => {
