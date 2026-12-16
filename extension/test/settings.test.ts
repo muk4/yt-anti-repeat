@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, validateSettings } from "../src/core/settings";
+import { fromMilliseconds, toMilliseconds } from "../src/core/duration";
+import { DEFAULT_SETTINGS, parseSettingsNumber, SETTINGS_LIMITS, settingsChange, validateSettings } from "../src/core/settings";
 
 describe("DEFAULT_SETTINGS", () => {
   it("matches the spec defaults", () => {
@@ -11,6 +12,13 @@ describe("DEFAULT_SETTINGS", () => {
       windowMs: 14 * 24 * 60 * 60 * 1000,
       maxSkipAttempts: 3,
     });
+  });
+
+  it("expresses the default cooldown and window in whole time units", () => {
+    expect(toMilliseconds({ amount: 2, unit: "d" })).toBe(DEFAULT_SETTINGS.cooldownMs);
+    expect(toMilliseconds({ amount: 2, unit: "w" })).toBe(DEFAULT_SETTINGS.windowMs);
+    expect(fromMilliseconds(DEFAULT_SETTINGS.cooldownMs)).toEqual({ amount: 2, unit: "d" });
+    expect(fromMilliseconds(DEFAULT_SETTINGS.windowMs)).toEqual({ amount: 2, unit: "w" });
   });
 });
 
@@ -38,8 +46,8 @@ describe("validateSettings", () => {
   });
 
   it("accepts the outer edges of the threshold range", () => {
-    expect(validateSettings({ thresholdPercentage: 1 }).thresholdPercentage).toBe(1);
-    expect(validateSettings({ thresholdPercentage: 100 }).thresholdPercentage).toBe(100);
+    expect(validateSettings({ thresholdPercentage: SETTINGS_LIMITS.thresholdPercentage.min }).thresholdPercentage).toBe(1);
+    expect(validateSettings({ thresholdPercentage: SETTINGS_LIMITS.thresholdPercentage.max }).thresholdPercentage).toBe(100);
   });
 
   it.each([
@@ -76,5 +84,41 @@ describe("validateSettings", () => {
       windowMs: 2000,
       maxSkipAttempts: 7,
     });
+  });
+
+  it("restores the defaults for an incomplete object", () => {
+    expect(validateSettings({ enabled: false })).toEqual({ ...DEFAULT_SETTINGS, enabled: false });
+  });
+});
+
+describe("parseSettingsNumber", () => {
+  const attemptsRange = SETTINGS_LIMITS.maxSkipAttempts;
+
+  it.each(["1", "3", " 12 ", "9999"])("accepts %s as a whole number in range", (rawValue) => {
+    expect(parseSettingsNumber(rawValue, attemptsRange)).toBe(Number(rawValue.trim()));
+  });
+
+  it.each(["", "   ", "abc", "1.5", "0", "-3", "9007199254740992"])("rejects %s", (rawValue) => {
+    expect(parseSettingsNumber(rawValue, attemptsRange)).toBeUndefined();
+  });
+
+  it("accepts zero when the range allows it", () => {
+    expect(parseSettingsNumber("0", SETTINGS_LIMITS.cooldownMs)).toBe(0);
+  });
+
+  it("accepts the edges of the threshold range", () => {
+    const range = SETTINGS_LIMITS.thresholdPercentage;
+
+    expect(parseSettingsNumber("1", range)).toBe(1);
+    expect(parseSettingsNumber("100", range)).toBe(100);
+    expect(parseSettingsNumber("0", range)).toBeUndefined();
+    expect(parseSettingsNumber("101", range)).toBeUndefined();
+  });
+});
+
+describe("settingsChange", () => {
+  it("carries only the changed field", () => {
+    expect(settingsChange("cooldownMs", 1000)).toEqual({ cooldownMs: 1000 });
+    expect(settingsChange("enabled", false)).toEqual({ enabled: false });
   });
 });

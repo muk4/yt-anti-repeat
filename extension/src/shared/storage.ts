@@ -8,7 +8,7 @@ const LISTENING_HISTORY_KEY = "listeningHistory";
 const EVENT_LOG_KEY = "eventLog";
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 
-const createWriteQueue = () => {
+export const createWriteQueue = () => {
   let writer: Promise<void> = Promise.resolve();
 
   return (write: () => Promise<void>): void => {

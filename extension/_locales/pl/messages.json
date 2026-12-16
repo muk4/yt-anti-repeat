@@ -19,5 +19,35 @@
   },
   "statusLoading": {
     "message": "Wczytywanie..."
+  },
+  "thresholdLabel": {
+    "message": "Próg odsłuchania"
+  },
+  "thresholdError": {
+    "message": "Wpisz całkowitą liczbę od 1 do 100."
+  },
+  "cooldownLabel": {
+    "message": "Odstęp między odsłuchaniami"
+  },
+  "cooldownError": {
+    "message": "Wpisz całkowitą liczbę albo 0, żeby go wyłączyć."
+  },
+  "windowCountLabel": {
+    "message": "Liczba odsłuchań w oknie"
+  },
+  "windowCountError": {
+    "message": "Wpisz całkowitą liczbę, co najmniej 1."
+  },
+  "windowLengthLabel": {
+    "message": "Długość okna"
+  },
+  "windowLengthError": {
+    "message": "Wpisz całkowitą liczbę, co najmniej 1."
+  },
+  "maxSkipAttemptsLabel": {
+    "message": "Liczba prób pominięcia, gdy kolejka nie ma dozwolonego utworu"
+  },
+  "maxSkipAttemptsError": {
+    "message": "Wpisz całkowitą liczbę, co najmniej 1."
   }
 }

@@ -19,5 +19,35 @@
   },
   "statusLoading": {
     "message": "Loading..."
+  },
+  "thresholdLabel": {
+    "message": "Listening threshold"
+  },
+  "thresholdError": {
+    "message": "Enter a whole number from 1 to 100."
+  },
+  "cooldownLabel": {
+    "message": "Cooldown between listens"
+  },
+  "cooldownError": {
+    "message": "Enter a whole number, or 0 to turn it off."
+  },
+  "windowCountLabel": {
+    "message": "Listens allowed within the window"
+  },
+  "windowCountError": {
+    "message": "Enter a whole number, at least 1."
+  },
+  "windowLengthLabel": {
+    "message": "Window length"
+  },
+  "windowLengthError": {
+    "message": "Enter a whole number, at least 1."
+  },
+  "maxSkipAttemptsLabel": {
+    "message": "Skip attempts when the queue has no allowed track"
+  },
+  "maxSkipAttemptsError": {
+    "message": "Enter a whole number, at least 1."
   }
 }
