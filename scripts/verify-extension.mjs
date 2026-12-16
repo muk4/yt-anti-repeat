@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const distDir = fileURLToPath(new URL("../extension/dist/", import.meta.url));
+const artifactsDir = fileURLToPath(new URL("../.artifacts/verify/", import.meta.url));
 const braveCandidates = [
   process.env.BRAVE_PATH,
   "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
@@ -21,6 +22,7 @@ const manifest = JSON.parse(await readFile(join(distDir, "manifest.json"), "utf8
 assert.equal(manifest.content_scripts, undefined, "Extension must not inject content scripts yet");
 
 const profileDir = await mkdtemp(join(tmpdir(), "yt-anti-repeat-verify-"));
+await mkdir(artifactsDir, { recursive: true });
 const errors = [];
 let context;
 
@@ -46,6 +48,7 @@ const extensionId = async (browser) => {
 
 const openPopup = async (browser, id) => {
   const page = await browser.newPage();
+  await page.setViewportSize({ width: 320, height: 140 });
   page.on("pageerror", (error) => errors.push(`popup: ${error.message}`));
   page.on("console", (message) => {
     if (message.type() === "error") {
@@ -57,6 +60,11 @@ const openPopup = async (browser, id) => {
   await page.waitForFunction(() => document.querySelector("#status")?.textContent !== "Loading…");
 
   return page;
+};
+
+const capture = async (page, name) => {
+  await page.screenshot({ path: join(artifactsDir, name) });
+  console.log(`screenshot ${name}`);
 };
 
 try {
@@ -78,6 +86,7 @@ try {
     windowMs: 14 * 24 * 60 * 60 * 1000,
     maxSkipAttempts: 3,
   });
+  await capture(page, "popup-enabled.png");
   console.log("settings seeded with spec defaults");
 
   await page.locator("#enabled").click();
@@ -86,6 +95,7 @@ try {
     return stored.settings?.enabled === false;
   });
   assert.equal(await page.locator("#status").textContent(), "Disabled");
+  await capture(page, "popup-disabled.png");
   console.log("toggle persisted to storage");
 
   await context.close();
@@ -98,6 +108,7 @@ try {
   page = await openPopup(context, id);
   assert.equal(await page.locator("#enabled").isChecked(), false);
   assert.equal(await page.locator("#status").textContent(), "Disabled");
+  await capture(page, "popup-after-restart.png");
   console.log("settings survived browser restart");
 
   assert.deepEqual(errors, [], `Runtime errors:\n${errors.join("\n")}`);
