@@ -24,9 +24,9 @@ assert.equal(manifest.content_scripts, undefined, "Extension must not inject con
 const profileDir = await mkdtemp(join(tmpdir(), "yt-anti-repeat-verify-"));
 await mkdir(artifactsDir, { recursive: true });
 const errors = [];
-let context;
+let activeBrowserContext;
 
-const launch = () =>
+const launchBrave = () =>
   chromium.launchPersistentContext(profileDir, {
     executablePath: braveCandidates[0],
     headless: true,
@@ -34,8 +34,8 @@ const launch = () =>
     args: [`--disable-extensions-except=${distDir}`, `--load-extension=${distDir}`, "--no-first-run", "--no-default-browser-check"],
   });
 
-const extensionId = async (browser) => {
-  const worker = browser.serviceWorkers()[0] ?? (await browser.waitForEvent("serviceworker", { timeout: 20000 }));
+const readExtensionId = async (browserContext) => {
+  const worker = browserContext.serviceWorkers()[0] ?? (await browserContext.waitForEvent("serviceworker", { timeout: 20000 }));
 
   worker.on("console", (message) => {
     if (message.type() === "error") {
@@ -46,8 +46,8 @@ const extensionId = async (browser) => {
   return new URL(worker.url()).host;
 };
 
-const openPopup = async (browser, id) => {
-  const page = await browser.newPage();
+const openPopup = async (browserContext, extensionId) => {
+  const page = await browserContext.newPage();
   await page.setViewportSize({ width: 320, height: 140 });
   page.on("pageerror", (error) => errors.push(`popup: ${error.message}`));
   page.on("console", (message) => {
@@ -56,29 +56,29 @@ const openPopup = async (browser, id) => {
     }
   });
 
-  await page.goto(`chrome-extension://${id}/popup.html`);
-  await page.waitForFunction(() => document.querySelector("#status")?.textContent !== "Loading…");
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await page.waitForFunction(() => document.querySelector("#enabled-status")?.textContent !== "Loading…");
 
   return page;
 };
 
-const capture = async (page, name) => {
-  await page.screenshot({ path: join(artifactsDir, name) });
-  console.log(`screenshot ${name}`);
+const captureScreenshot = async (page, fileName) => {
+  await page.screenshot({ path: join(artifactsDir, fileName) });
+  console.log(`screenshot ${fileName}`);
 };
 
 try {
-  context = await launch();
-  const id = await extensionId(context);
-  console.log(`loaded extension ${id}`);
+  activeBrowserContext = await launchBrave();
+  const extensionId = await readExtensionId(activeBrowserContext);
+  console.log(`loaded extension ${extensionId}`);
 
-  let page = await openPopup(context, id);
-  assert.equal(await page.locator("#status").textContent(), "Enabled");
-  assert.equal(await page.locator("#enabled").isChecked(), true);
-  assert.equal(await page.locator("#enabled").isDisabled(), false);
+  let page = await openPopup(activeBrowserContext, extensionId);
+  assert.equal(await page.locator("#enabled-status").textContent(), "Enabled");
+  assert.equal(await page.locator("#enabled-toggle").isChecked(), true);
+  assert.equal(await page.locator("#enabled-toggle").isDisabled(), false);
 
-  const initial = await page.evaluate(() => chrome.storage.local.get("settings"));
-  assert.deepEqual(initial.settings, {
+  const initialSettings = await page.evaluate(() => chrome.storage.local.get("settings"));
+  assert.deepEqual(initialSettings.settings, {
     enabled: true,
     thresholdPercentage: 80,
     cooldownMs: 48 * 60 * 60 * 1000,
@@ -86,36 +86,36 @@ try {
     windowMs: 14 * 24 * 60 * 60 * 1000,
     maxSkipAttempts: 3,
   });
-  await capture(page, "popup-enabled.png");
+  await captureScreenshot(page, "popup-enabled.png");
   console.log("settings seeded with spec defaults");
 
-  await page.locator("#enabled").click();
+  await page.locator("#enabled-toggle").click();
   await page.waitForFunction(async () => {
-    const stored = await chrome.storage.local.get("settings");
-    return stored.settings?.enabled === false;
+    const storedData = await chrome.storage.local.get("settings");
+    return storedData.settings?.enabled === false;
   });
-  assert.equal(await page.locator("#status").textContent(), "Disabled");
-  await capture(page, "popup-disabled.png");
+  assert.equal(await page.locator("#enabled-status").textContent(), "Disabled");
+  await captureScreenshot(page, "popup-disabled.png");
   console.log("toggle persisted to storage");
 
-  await context.close();
-  context = undefined;
+  await activeBrowserContext.close();
+  activeBrowserContext = undefined;
 
-  context = await launch();
-  const restartedId = await extensionId(context);
-  assert.equal(restartedId, id);
+  activeBrowserContext = await launchBrave();
+  const restartedExtensionId = await readExtensionId(activeBrowserContext);
+  assert.equal(restartedExtensionId, extensionId);
 
-  page = await openPopup(context, id);
-  assert.equal(await page.locator("#enabled").isChecked(), false);
-  assert.equal(await page.locator("#status").textContent(), "Disabled");
-  await capture(page, "popup-after-restart.png");
+  page = await openPopup(activeBrowserContext, extensionId);
+  assert.equal(await page.locator("#enabled-toggle").isChecked(), false);
+  assert.equal(await page.locator("#enabled-status").textContent(), "Disabled");
+  await captureScreenshot(page, "popup-after-restart.png");
   console.log("settings survived browser restart");
 
   assert.deepEqual(errors, [], `Runtime errors:\n${errors.join("\n")}`);
   console.log("verify OK");
 } finally {
-  if (context) {
-    await context.close().catch(() => {});
+  if (activeBrowserContext) {
+    await activeBrowserContext.close().catch(() => {});
   }
   await rm(profileDir, { recursive: true, force: true });
 }

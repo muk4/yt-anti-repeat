@@ -21,29 +21,29 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
-const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
-const isPercent = (value: unknown): value is number => isNumber(value) && value >= 1 && value <= 100;
+const isPercent = (value: unknown): value is number => isFiniteNumber(value) && value >= 1 && value <= 100;
 
-const isNonNegativeNumber = (value: unknown): value is number => isNumber(value) && value >= 0;
+const isNonNegativeNumber = (value: unknown): value is number => isFiniteNumber(value) && value >= 0;
 
-const isPositiveNumber = (value: unknown): value is number => isNumber(value) && value > 0;
+const isPositiveNumber = (value: unknown): value is number => isFiniteNumber(value) && value > 0;
 
-const isCount = (value: unknown): value is number => isNumber(value) && Number.isInteger(value) && value >= 1;
+const isPositiveCount = (value: unknown): value is number => isFiniteNumber(value) && Number.isInteger(value) && value >= 1;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
-const pick = <T>(value: unknown, accept: (candidate: unknown) => candidate is T, fallback: T): T => (accept(value) ? value : fallback);
+const pickValid = <T>(value: unknown, isValid: (candidate: unknown) => candidate is T, defaultValue: T): T => (isValid(value) ? value : defaultValue);
 
-export const validateSettings = (raw: unknown): Settings => {
-  const fields = isRecord(raw) ? raw : {};
+export const validateSettings = (rawSettings: unknown): Settings => {
+  const fields = isRecord(rawSettings) ? rawSettings : {};
 
   return {
-    enabled: pick(fields.enabled, isBoolean, DEFAULT_SETTINGS.enabled),
-    thresholdPercentage: pick(fields.thresholdPercentage, isPercent, DEFAULT_SETTINGS.thresholdPercentage),
-    cooldownMs: pick(fields.cooldownMs, isNonNegativeNumber, DEFAULT_SETTINGS.cooldownMs),
-    windowCount: pick(fields.windowCount, isCount, DEFAULT_SETTINGS.windowCount),
-    windowMs: pick(fields.windowMs, isPositiveNumber, DEFAULT_SETTINGS.windowMs),
-    maxSkipAttempts: pick(fields.maxSkipAttempts, isCount, DEFAULT_SETTINGS.maxSkipAttempts),
+    enabled: pickValid(fields.enabled, isBoolean, DEFAULT_SETTINGS.enabled),
+    thresholdPercentage: pickValid(fields.thresholdPercentage, isPercent, DEFAULT_SETTINGS.thresholdPercentage),
+    cooldownMs: pickValid(fields.cooldownMs, isNonNegativeNumber, DEFAULT_SETTINGS.cooldownMs),
+    windowCount: pickValid(fields.windowCount, isPositiveCount, DEFAULT_SETTINGS.windowCount),
+    windowMs: pickValid(fields.windowMs, isPositiveNumber, DEFAULT_SETTINGS.windowMs),
+    maxSkipAttempts: pickValid(fields.maxSkipAttempts, isPositiveCount, DEFAULT_SETTINGS.maxSkipAttempts),
   };
 };

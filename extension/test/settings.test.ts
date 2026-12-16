@@ -20,12 +20,12 @@ describe("validateSettings", () => {
     ["null", null],
     ["a string", "enabled"],
     ["an array", []],
-  ])("falls back to defaults for %s", (_label, raw) => {
-    expect(validateSettings(raw)).toEqual(DEFAULT_SETTINGS);
+  ])("falls back to defaults for %s", (_label, input) => {
+    expect(validateSettings(input)).toEqual(DEFAULT_SETTINGS);
   });
 
   it("keeps valid stored values", () => {
-    const stored = {
+    const storedSettings = {
       enabled: false,
       thresholdPercentage: 55,
       cooldownMs: 0,
@@ -34,7 +34,7 @@ describe("validateSettings", () => {
       maxSkipAttempts: 20,
     };
 
-    expect(validateSettings(stored)).toEqual(stored);
+    expect(validateSettings(storedSettings)).toEqual(storedSettings);
   });
 
   it("accepts the outer edges of the threshold range", () => {
@@ -54,8 +54,8 @@ describe("validateSettings", () => {
     ["a fractional attempt count", { maxSkipAttempts: 2.5 }],
     ["a zero attempt count", { maxSkipAttempts: 0 }],
     ["a non-boolean enabled flag", { enabled: "yes" }],
-  ])("restores the default for %s", (_label, raw) => {
-    expect(validateSettings(raw)).toEqual(DEFAULT_SETTINGS);
+  ])("restores the default for %s", (_label, input) => {
+    expect(validateSettings(input)).toEqual(DEFAULT_SETTINGS);
   });
 
   it("keeps valid fields while restoring invalid ones", () => {

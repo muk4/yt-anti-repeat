@@ -1,8 +1,8 @@
 import type { Settings } from "./shared/settings";
 import { loadSettings, saveSettings } from "./shared/storage";
 
-const enabledToggle = document.querySelector<HTMLInputElement>("#enabled");
-const enabledStatus = document.querySelector<HTMLParagraphElement>("#status");
+const enabledToggle = document.querySelector<HTMLInputElement>("#enabled-toggle");
+const enabledStatus = document.querySelector<HTMLParagraphElement>("#enabled-status");
 
 if (!enabledToggle || !enabledStatus) {
   throw new Error("Popup markup is missing expected elements");
@@ -10,9 +10,9 @@ if (!enabledToggle || !enabledStatus) {
 
 let settings: Settings | undefined;
 
-const renderEnabledState = (current: Settings) => {
-  enabledToggle.checked = current.enabled;
-  enabledStatus.textContent = current.enabled ? "Enabled" : "Disabled";
+const renderEnabledState = (currentSettings: Settings) => {
+  enabledToggle.checked = currentSettings.enabled;
+  enabledStatus.textContent = currentSettings.enabled ? "Enabled" : "Disabled";
 };
 
 enabledToggle.addEventListener("change", async () => {
@@ -24,8 +24,8 @@ enabledToggle.addEventListener("change", async () => {
   renderEnabledState(settings);
 });
 
-loadSettings().then((loaded) => {
-  settings = loaded;
-  renderEnabledState(loaded);
+loadSettings().then((loadedSettings) => {
+  settings = loadedSettings;
+  renderEnabledState(loadedSettings);
   enabledToggle.disabled = false;
 });
