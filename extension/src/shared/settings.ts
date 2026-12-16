@@ -19,10 +19,9 @@ export const DEFAULT_SETTINGS: Settings = {
   maxSkipAttempts: 3,
 };
 
-const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
-const isNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 const isPercent = (value: unknown): value is number => isNumber(value) && value >= 1 && value <= 100;
 
@@ -32,11 +31,10 @@ const isPositiveNumber = (value: unknown): value is number => isNumber(value) &&
 
 const isCount = (value: unknown): value is number => isNumber(value) && Number.isInteger(value) && value >= 1;
 
-const pick = <T>(value: unknown, accept: (candidate: unknown) => candidate is T, fallback: T): T =>
-  accept(value) ? value : fallback;
+const pick = <T>(value: unknown, accept: (candidate: unknown) => candidate is T, fallback: T): T => (accept(value) ? value : fallback);
 
 export const validateSettings = (raw: unknown): Settings => {
-  const fields = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const fields = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
 
   return {
     enabled: pick(fields.enabled, isBoolean, DEFAULT_SETTINGS.enabled),

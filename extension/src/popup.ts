@@ -1,22 +1,24 @@
-import { loadSettings, saveSettings } from './shared/storage';
-import type { Settings } from './shared/settings';
+import type { Settings } from "./shared/settings";
+import { loadSettings, saveSettings } from "./shared/storage";
 
-const checkbox = document.querySelector<HTMLInputElement>('#enabled');
-const status = document.querySelector<HTMLParagraphElement>('#status');
+const checkbox = document.querySelector<HTMLInputElement>("#enabled");
+const status = document.querySelector<HTMLParagraphElement>("#status");
 
 if (!checkbox || !status) {
-  throw new Error('Popup markup is missing expected elements');
+  throw new Error("Popup markup is missing expected elements");
 }
 
 let settings: Settings | undefined;
 
 const render = (current: Settings) => {
   checkbox.checked = current.enabled;
-  status.textContent = current.enabled ? 'Enabled' : 'Disabled';
+  status.textContent = current.enabled ? "Enabled" : "Disabled";
 };
 
-checkbox.addEventListener('change', async () => {
-  if (!settings) return;
+checkbox.addEventListener("change", async () => {
+  if (!settings) {
+    return;
+  }
 
   settings = await saveSettings({ ...settings, enabled: checkbox.checked });
   render(settings);

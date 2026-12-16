@@ -1,7 +1,7 @@
-import { validateSettings, type Settings } from './settings';
+import { type Settings, validateSettings } from "./settings";
 
-const SETTINGS_KEY = 'settings';
-const LEGACY_SYNC_KEY = 'enabled';
+const SETTINGS_KEY = "settings";
+const LEGACY_SYNC_KEY = "enabled";
 
 export const loadSettings = async (): Promise<Settings> => {
   const stored = await chrome.storage.local.get(SETTINGS_KEY);
