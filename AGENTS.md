@@ -108,3 +108,7 @@ Five default triage roles: `needs-triage`, `needs-info`, `ready-for-agent`, `rea
 ### Domain docs
 
 Single-context layout: `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily by `/domain-modeling`. Details in `docs/agents/domain.md`.
+
+### Demo videos
+
+Recording and publishing a demo: `docs/agents/demo-video.md`. Read it before recording and follow its language rule.
