@@ -2,7 +2,7 @@
 
 Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music: it will skip tracks you have already heard according to repeat rules. For now the repo has the build, settings and popup; decision logic lands in later tickets.
 
-- `extension/src/` - TypeScript sources; build to `extension/dist/`, and that directory is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run verify`.
+- `extension/src/` - TypeScript sources; build to `extension/dist/`, and that directory is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run check`, `npm run format`, `npm run verify`.
 - `extension/test/` - Vitest tests for pure modules.
 - `scripts/` - build and harness verifying the extension in Brave.
 
@@ -86,6 +86,7 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 
 - After every file edit, run `npm run format`.
 - Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
+- GitHub Actions runs those same checks on every push and pull request, plus `npm run verify` after installing Brave on the runner.
 
 ## Agent skills
 
