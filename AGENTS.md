@@ -1,23 +1,102 @@
 # yt-anti-repeat
 
-Rozszerzenie do Brave/Chromium (Manifest V3), które pilnuje, żeby algorytm YouTube nie zapętlał tej samej muzyki: oznacza powtórki w rekomendacjach i docelowo ogranicza je regułami powtarzalności.
+Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music: it will skip tracks you have already heard according to repeat rules. For now the repo has the build, settings and popup; decision logic lands in later tickets.
 
-- `extension/` — rozszerzenie bez build stepu, ładowane w `brave://extensions` jako unpacked.
+- `extension/src/` - TypeScript sources; build to `extension/dist/`, and that directory is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run verify`.
+- `extension/test/` - Vitest tests for pure modules.
+- `scripts/` - build and harness verifying the extension in Brave.
 
-## Publiczne repo
+## Public repo
 
-Repo jest publiczne. Przed `git push` sprawdź, czy commit nie zawiera danych wrażliwych: kluczy API, tokenów, haseł, prywatnych adresów czy ścieżek. Jeśli cokolwiek jest potencjalnie problematyczne, zapytaj użytkownika i poczekaj na potwierdzenie, zanim wypchniesz.
+The repo is public. Before `git push`, check that the commit contains no sensitive data: API keys, tokens, passwords, private addresses or paths. If anything looks problematic, ask the user and wait for confirmation before pushing.
+
+## Rules for agents
+
+This file is the only source of agent rules in the repo.
+
+### No comments
+
+Do not write comments in code or config files. Code and naming must explain themselves: if something needs a comment to be understandable, change the name or the structure instead.
+
+Exception: tool directives such as `// biome-ignore lint/...: reason` or `// @ts-expect-error reason`. Use them only when nothing else works, always with a short reason and the narrowest possible scope (one statement, not a whole file).
+
+This also applies to CSS, HTML and config files (`tsconfig.json`, `package.json`).
+
+### No en or em dashes
+
+Do not use the en dash (U+2013) or em dash (U+2014) anywhere: in code, UI text, README, commits or PR comments. Use a plain hyphen (-) instead.
+
+### Blank lines
+
+The formatter (Biome) does not add blank lines, so follow these rules yourself:
+
+- a blank line before `return` unless it is the only statement in the block,
+- a blank line before and after multi-line `if`/`for`/`while`/`switch`/`try` blocks,
+- a blank line after a group of `const`/`let` declarations, before further logic,
+- no blank line right after `{` or right before `}`,
+- blank lines split a function into logical steps, but at most one in a row.
+
+### Naming
+
+- Booleans: is/has/can/should prefix (`isEnabled`, `hasSettings`), positive names. A method may be a yes/no verb (`settingsInclude(...)`).
+- Numbers say what they measure: `listenedSeconds`, `skipAttempt`, `windowCount`, `thresholdPercentage`. Put the unit in the suffix only when it is unclear (`Ms`).
+- Single letters only: `x`, `y`, `w`, `h`, `i`, `j` (plus `x0`/`x1`/`y0`/`y1`) and parameters of one-line lambdas.
+- Abbreviations only from the list: `def`/`defs`, `dir`, `rng`, `ctx`, `el`, `gfx`. Spell the rest out (`deltaTime`, not `dt`).
+- Collections in plural, maps as `valueByKey` (`historyByVideoId`, `bansByTarget`).
+- Event callbacks as `onX`; other functions say what they do.
+- Do not rename Chrome/DOM APIs, UPPER_CASE constants or storage keys.
+
+### Functions
+
+- One function, one job, within Biome limits (60 lines, cognitive complexity 15).
+- If you want a section header inside a function, extract a function whose name says the same thing.
+- No nested ternaries: use early `return`.
+
+### Types
+
+- No `any`, `as unknown as` or `as X` to silence the compiler. Write a type guard instead (`isRecord(value): value is Record<string, unknown>`). Allowed: `as const`, narrowing literals to a union, `event.target as Node` in the DOM.
+- No tuples as data structures: use an object with named fields (`{ videoId, reason }`, not `[string, string]`).
+- No sentinel strings in unions with classes: use a discriminated union with `kind`.
+- No defensive checks for what types already guarantee, and no `try/catch` that only logs or rethrows.
+
+### No duplication or dead code
+
+- Before writing a helper, check `extension/src/shared/` and the existing modules.
+- An expression repeated in three places becomes a function.
+- Remove unused exports, parameters and branches; do not keep them just in case.
+
+### Modules
+
+- A file is one concept: a module together with its types and helpers. Several exports per file are fine when they change for the same reason.
+- Export only what another file uses.
+- Functions over stateless classes. A class only when it has state and a lifecycle.
+- Types next to the code that uses them. A shared type file only for data contracts between modules (`Settings` used by the popup and the service worker).
+- Named exports, no `export default` and no barrel files.
+- No junk-drawer files (`utils`, `helpers`, `misc`): the file name says which concept it holds.
+- A file with functions uses camelCase (`settings.ts`, `storage.ts`).
+- Folders by domain, not by kind: `extension/src/shared/` holds contracts and adapters used by several entry points, entry points live directly in `extension/src/`, tests in `extension/test/`, tooling in `scripts/`. No folders such as `types/`, `interfaces/`, `utils/`.
+- Do not extract part of a function into a separate file just to make it shorter: the logic belongs to the module it serves.
+
+### Numbers and text
+
+- Keep tuning values (thresholds, times, limits) in `DEFAULT_SETTINGS` under a name.
+- Repeated UI text and storage keys also get a named constant when used more than once.
+
+### Formatting and checks
+
+- After every file edit, run `npm run format`.
+- Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
 
 ## Agent skills
 
 ### Issue tracker
 
-Zgłoszenia żyją w GitHub Issues (`muk4/yt-anti-repeat`, przez `gh` CLI). Szczegóły w `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`muk4/yt-anti-repeat`, through the `gh` CLI). Details in `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Pięć domyślnych ról triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Szczegóły w `docs/agents/triage-labels.md`.
+Five default triage roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Details in `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Layout single-context: `GLOSSARY.md` i `docs/adr/` w korzeniu repo, tworzone leniwie przez `/domain-modeling`. Szczegóły w `docs/agents/domain.md`.
+Single-context layout: `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily by `/domain-modeling`. Details in `docs/agents/domain.md`.

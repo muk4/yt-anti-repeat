@@ -8,41 +8,39 @@ web
 
 ## Users
 
-Osoby, które słuchają muzyki na YouTube (web w Brave/Chromium) i wpada w pętlę rekomendacji: ten sam utwór wraca kilka razy w krótkim czasie. Dodatek jest dla jednego użytkownika przeglądarki, nie dla zespołów.
+People who listen to music on YouTube (web in Brave/Chromium) and fall into a recommendation loop: the same track comes back several times in a short window. The extension is for one browser user, not for teams.
 
 ## Product Purpose
 
-Powstrzymać algorytm YouTube przed zapętlaniem tych samych utworów w rekomendacjach. Sukces: podczas jednej sesji odsłuchu ten sam kawałek nie wraca szybciej niż pozwala na to przyjęta reguła, a użytkownik nie musi ręcznie przewijać rekomendacji.
+Stop YouTube's algorithm from looping the same tracks in recommendations. Success: during one listening session the same track does not return sooner than the rule allows, and the user does not have to skip recommendations by hand.
 
 ## Positioning
 
-Reguły powtarzalności działające lokalnie na stronie YouTube, dopasowane do tego, co użytkownik faktycznie widział w rekomendacjach — bez zmiany konta, historii YouTube ani treści kanałów.
+Repeat rules running locally on the YouTube page, matched to what the user actually saw in recommendations - without changing the account, YouTube history or channel content.
 
 ## Operating Context
 
-- YouTube w przeglądarce Brave (Chromium, Manifest V3), dodatek ładowany jako unpacked w `brave://extensions`.
-- Użytkownik słucha muzyki w tle i chce, żeby lista rekomendacji się zmieniała, a nie zapętlała.
-- Konfiguracja przez popup rozszerzenia.
+- YouTube in Brave (Chromium, Manifest V3), extension loaded as unpacked in `brave://extensions`.
+- The user listens in the background and wants the recommendation list to change instead of looping.
+- Configuration through the extension popup.
 
 ## Capabilities and Constraints
 
-- Obecnie: content script na `youtube.com` zbiera identyfikatory filmów z rekomendacji, pamięta je w pamięci sesji i oznacza powtórki atrybutem `data-yt-anti-repeat`; nic nie jest jeszcze ukrywane wizualnie.
-- Przełącznik on/off zapisywany w `chrome.storage.sync`; domyślnie włączony.
-- Stos: waniliowy JS bez build stepu, brak frameworka i brak zależności runtime.
-- Znane braki: brak reguły CSS dla oznaczeń, brak trwałej historii (`chrome.storage.local`), brak `MutationObserver` dla doczytywanych rekomendacji.
-- Jawnie nierozstrzygnięte: dokładne progi i zasady powtarzalności (np. „co ile utworów może wrócić ten sam kawałek”, okno czasowe, rozróżnienie tej samej piosenki od innego uploadu/okładki/wersji) — użytkownik jeszcze tego nie ustalił.
+- Current: TypeScript with an explicit build step to `extension/dist/`, referenced by `manifest.json`. Settings (threshold, cooldown, window limit, attempt count) live in `chrome.storage.local`, but the popup only edits the master toggle for now.
+- No decision logic yet: the extension does not choose or skip tracks, does not read player state and does not store history.
+- Stack: TypeScript, esbuild, Vitest; no framework and no runtime dependencies.
 
 ## Brand Commitments
 
-Nazwa: YT Anti-Repeat. Interfejs po angielsku, dokumentacja repo po polsku.
+Name: YT Anti-Repeat. UI in English and Polish, repo documentation in English.
 
 ## Evidence on Hand
 
-Brak materiałów marketingowych, danych czy referencji wizualnych. Nie wymyślaj ich.
+No marketing materials, data or visual references. Do not invent them.
 
 ## Product Principles
 
-- Reguła musi odpowiadać temu, co użytkownik realnie zobaczył, a nie temu, co sugeruje struktura DOM YouTube.
-- Domyślnie nie ukrywaj treści bez wiedzy użytkownika: oznaczaj jawnie, ograniczaj tylko w granicach ustawionej reguły.
-- Progi są konfigurowalne i rozbudowywalne; dopóki nie są ustalone, traktuj je jako otwarte, nie jako założenia.
-- Zero build stepu i minimalne uprawnienia: dodatek działa z plików, które można przejrzeć.
+- The rule must match what the user actually saw, not what YouTube's DOM suggests.
+- By default do not hide content without the user's knowledge: mark it explicitly, restrict only within the configured rule.
+- Thresholds are configurable and extensible; until they are settled, treat them as open, not as assumptions.
+- TypeScript with an explicit build step to the artifact referenced by `manifest.json`; the artifact stays reviewable and permissions stay minimal.

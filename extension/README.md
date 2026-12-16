@@ -1,18 +1,37 @@
 # YT Anti-Repeat
 
-Stub rozszerzenia do Brave (Chromium, Manifest V3) oznaczające na YouTube filmy, które już widziałeś w rekomendacjach.
+Browser extension for Brave (Chromium, Manifest V3) that will skip tracks you have already heard on YouTube radio.
 
-## Stan
+## Building
 
-- `background.js` — ustawia domyślną wartość `enabled` przy instalacji.
-- `content.js` — zbiera identyfikatory filmów z rekomendacji, zapamiętuje je w pamięci sesji i oznacza powtórki atrybutem `data-yt-anti-repeat`. Nie ukrywa jeszcze niczego wizualnie.
-- `popup.html` / `popup.js` — przełącznik on/off zapisywany w `chrome.storage.sync`.
+Requires Node.js 20+.
 
-Do zrobienia: reguła CSS dla `[data-yt-anti-repeat]`, trwała historia obejrzanych (`chrome.storage.local`), obsługa `MutationObserver` dla doczytywanych rekomendacji.
+```
+npm install
+npm run build
+```
 
-## Instalacja (Brave)
+The artifact lands in `extension/dist/` and that directory is what the browser loads.
 
-1. Wejdź na `brave://extensions`.
-2. Włącz **Developer mode**.
-3. **Load unpacked** → wskaż katalog `extension/`.
-4. Otwórz YouTube i sprawdź popup.
+## Tests
+
+```
+npm test
+npm run typecheck
+```
+
+## Browser verification
+
+```
+npm run verify
+```
+
+Builds the artifact and launches Brave on a separate temporary profile with `extension/dist/` loaded, then checks the service worker, popup, toggle, settings persistence and survival across a browser restart. It does not touch the user's profile.
+
+## Installing (Brave)
+
+1. `npm run build`.
+2. Open `brave://extensions`.
+3. Enable **Developer mode**.
+4. **Load unpacked** and pick `extension/dist/`.
+5. Open the popup and check the toggle.

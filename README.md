@@ -1,10 +1,14 @@
 # yt-anti-repeat
 
-Dodatek do przeglądarki, który pilnuje, żeby algorytm YouTube nie puszczał w kółko tej samej muzyki. Ustawiasz, co ile utworów może wrócić ten sam kawałek.
+Browser extension that keeps YouTube's algorithm from playing the same music on repeat. You decide how often the same track may return: a minimum gap and a listening limit within a time window.
 
-## Skille agenta
+## Agent skills
 
-Projekt rozwija się z użyciem dwóch zestawów skilli AI:
+The project is developed with two sets of AI skills:
 
-- [mattpocock/skills](https://github.com/mattpocock/skills) — skille inżynierskie: spec, TDD, review, triage.
-- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) — skille projektowania interfejsów: kształt, audyt, dopracowanie.
+- [mattpocock/skills](https://github.com/mattpocock/skills) - engineering skills: spec, TDD, review, triage.
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) - interface design skills: shape, audit, polish.
+
+## Context
+
+The project also serves as a practical check of the DeepSeek V4.1 Flash model's quality.
