@@ -1,4 +1,4 @@
-import { isRecord } from "./guards";
+import { isRecord } from "../core/guards";
 
 export const RECORD_SKIP_MESSAGE = "yt-anti-repeat:record-skip";
 

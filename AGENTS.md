@@ -74,7 +74,7 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 - Named exports, no `export default` and no barrel files.
 - No junk-drawer files (`utils`, `helpers`, `misc`): the file name says which concept it holds.
 - A file with functions uses camelCase (`settings.ts`, `storage.ts`).
-- Folders by domain, not by kind: `extension/src/shared/` holds contracts and adapters used by several entry points, entry points live directly in `extension/src/`, tests in `extension/test/`, tooling in `scripts/`. No folders such as `types/`, `interfaces/`, `utils/`.
+- Folders by role, not by kind: `extension/src/core/` holds the pure rules (no DOM, no `chrome.*`), `extension/src/shared/` holds contracts and adapters used by several entry points, entry points live directly in `extension/src/`, tests in `extension/test/`, tooling in `scripts/`. No folders such as `types/`, `interfaces/`, `utils/`.
 - Do not extract part of a function into a separate file just to make it shorter: the logic belongs to the module it serves.
 
 ### Numbers and text

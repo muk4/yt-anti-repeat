@@ -6,7 +6,7 @@ import {
   startListeningState,
   toHistoryEntry,
   validateListeningHistory,
-} from "../src/shared/listening";
+} from "../src/core/listening";
 
 const sample = (overrides: Partial<ListeningSample>): ListeningSample => ({
   currentTimeSeconds: 0,

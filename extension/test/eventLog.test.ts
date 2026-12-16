@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  appendEvent,
-  attemptEvent,
-  decisionEvent,
-  exhaustedEvent,
-  isLogEvent,
-  type LogEvent,
-  progressEvent,
-  skipEvent,
-} from "../src/shared/eventLog";
+import { appendEvent, attemptEvent, decisionEvent, exhaustedEvent, isLogEvent, type LogEvent, progressEvent, skipEvent } from "../src/core/eventLog";
 
 describe("log event builders", () => {
   it("stamps an attempt with the supplied time and source", () => {

@@ -1,6 +1,6 @@
-import { appendEvent, isLogEvent, type LogEvent } from "./eventLog";
-import { type ListeningHistory, validateListeningHistory } from "./listening";
-import { type Settings, validateSettings } from "./settings";
+import { appendEvent, isLogEvent, type LogEvent } from "../core/eventLog";
+import { type ListeningHistory, validateListeningHistory } from "../core/listening";
+import { type Settings, validateSettings } from "../core/settings";
 
 export const SETTINGS_KEY = "settings";
 

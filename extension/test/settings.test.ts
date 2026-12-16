@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, validateSettings } from "../src/shared/settings";
+import { DEFAULT_SETTINGS, validateSettings } from "../src/core/settings";
 
 describe("DEFAULT_SETTINGS", () => {
   it("matches the spec defaults", () => {

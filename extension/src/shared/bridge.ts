@@ -1,6 +1,6 @@
-import { type EntrySource, isEntrySource } from "./decision";
-import { isRecord } from "./guards";
-import type { QueueRow } from "./skip";
+import { type EntrySource, isEntrySource } from "../core/decision";
+import { isRecord } from "../core/guards";
+import type { QueueRow } from "../core/skip";
 
 const BRIDGE_NAMESPACE = "yt-anti-repeat";
 

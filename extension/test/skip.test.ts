@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstAllowedQueueRow, planSkipStep, type QueueRow } from "../src/shared/skip";
+import { firstAllowedQueueRow, planSkipStep, type QueueRow } from "../src/core/skip";
 
 const queueRows: QueueRow[] = [
   { index: 0, videoId: "alreadyPlayed" },

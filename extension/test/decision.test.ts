@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type EntrySource, evaluate } from "../src/shared/decision";
-import type { HistoryEntry } from "../src/shared/listening";
-import { DEFAULT_SETTINGS } from "../src/shared/settings";
+import { type EntrySource, evaluate } from "../src/core/decision";
+import type { HistoryEntry } from "../src/core/listening";
+import { DEFAULT_SETTINGS } from "../src/core/settings";
 
 const heardEntry: HistoryEntry = { lastPlayedAt: 1, maxWatchedPercentage: 80 };
 

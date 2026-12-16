@@ -1,6 +1,6 @@
+import type { EntrySource } from "./core/decision";
+import type { QueueRow } from "./core/skip";
 import { type CommandResult, type IsolatedToMain, postToIsolatedWorld, readIsolatedToMain } from "./shared/bridge";
-import type { EntrySource } from "./shared/decision";
-import type { QueueRow } from "./shared/skip";
 import { parseVideoId } from "./shared/watchUrl";
 
 type PlayerVideoData = {
