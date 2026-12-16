@@ -88,6 +88,13 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 - Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
 - GitHub Actions runs those same checks on every push and pull request, plus `npm run verify` after installing Brave on the runner.
 
+### Localization
+
+- The interface is localizable in English and Polish, with English as the fallback; the language follows the browser, never a setting.
+- Every user-visible string goes into both `extension/_locales/en/messages.json` and `extension/_locales/pl/messages.json`, and is read through `translate` from `extension/src/shared/messages.ts`.
+- No user-visible text lives in HTML or TypeScript; the two locale files always have the same keys with non-empty values.
+- Repo documentation stays in Polish.
+
 ## Agent skills
 
 ### Issue tracker

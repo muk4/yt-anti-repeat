@@ -1,0 +1,23 @@
+{
+  "extensionName": {
+    "message": "YT Anti-Repeat"
+  },
+  "extensionDescription": {
+    "message": "Pomija utwory z radia YouTube, których ostatnio słuchałeś."
+  },
+  "actionTitle": {
+    "message": "YT Anti-Repeat"
+  },
+  "enabledToggleLabel": {
+    "message": "Pomijaj powtórki na YouTube"
+  },
+  "statusEnabled": {
+    "message": "Włączone"
+  },
+  "statusDisabled": {
+    "message": "Wyłączone"
+  },
+  "statusLoading": {
+    "message": "Wczytywanie..."
+  }
+}

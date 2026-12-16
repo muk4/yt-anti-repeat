@@ -15,6 +15,26 @@ const braveCandidates = [
   `${process.env.LOCALAPPDATA}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe`,
 ].filter((candidate) => candidate && existsSync(candidate));
 
+const englishPopup = {
+  enabledLabel: "Skip repeats on YouTube",
+  statusEnabled: "Enabled",
+  statusDisabled: "Disabled",
+};
+
+const locales = [
+  {
+    language: "pl",
+    popup: {
+      enabledLabel: "Pomijaj powtórki na YouTube",
+      statusEnabled: "Włączone",
+      statusDisabled: "Wyłączone",
+    },
+    description: "Polish",
+  },
+  { language: "en", popup: englishPopup, description: "English" },
+  { language: "de", popup: englishPopup, description: "an unsupported language" },
+];
+
 const runtimeErrors = [];
 
 const findBraveExecutable = () => {
@@ -34,12 +54,35 @@ const assertNoContentScripts = (manifest) => {
   assert.equal(manifest.content_scripts, undefined, "Extension must not inject content scripts yet");
 };
 
-const launchBrave = (braveExecutablePath, profileDir) =>
+const assertLocalizedManifest = (manifest) => {
+  assert.equal(manifest.default_locale, "en", "English must be the default locale");
+  assertNoContentScripts(manifest);
+
+  const placeholders = [manifest.name, manifest.description, manifest.action.default_title];
+
+  for (const placeholder of placeholders) {
+    assert.match(placeholder, /^__MSG_[A-Za-z0-9_]+__$/, "Manifest text must come from locale messages");
+  }
+};
+
+const assertLocaleBundles = () => {
+  for (const language of ["en", "pl"]) {
+    assert.ok(existsSync(join(distDir, `_locales/${language}/messages.json`)), `Missing the ${language} locale bundle in dist`);
+  }
+};
+
+const launchBrave = (braveExecutablePath, profileDir, language) =>
   chromium.launchPersistentContext(profileDir, {
     executablePath: braveExecutablePath,
     headless: true,
     ignoreDefaultArgs: ["--disable-extensions"],
-    args: [`--disable-extensions-except=${distDir}`, `--load-extension=${distDir}`, "--no-first-run", "--no-default-browser-check"],
+    args: [
+      `--disable-extensions-except=${distDir}`,
+      `--load-extension=${distDir}`,
+      `--lang=${language}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+    ],
   });
 
 const readExtensionId = async (browserContext) => {
@@ -65,7 +108,7 @@ const openPopup = async (browserContext, extensionId) => {
   });
 
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await page.waitForFunction(() => document.querySelector("#enabled-status")?.textContent !== "Loading…");
+  await page.waitForFunction(() => document.querySelector("#enabled-toggle")?.disabled === false);
 
   return page;
 };
@@ -75,10 +118,10 @@ const captureScreenshot = async (page, fileName) => {
   console.log(`screenshot ${fileName}`);
 };
 
-const assertPopupEnabled = async (page) => {
-  assert.equal(await page.locator("#enabled-status").textContent(), "Enabled");
-  assert.equal(await page.locator("#enabled-toggle").isChecked(), true);
-  assert.equal(await page.locator("#enabled-toggle").isDisabled(), false);
+const assertLocalizedPopup = async (page, expectedPopup) => {
+  assert.equal(await page.locator("#enabled-label").textContent(), expectedPopup.enabledLabel);
+  assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusEnabled);
+  assert.equal(await page.title(), "YT Anti-Repeat");
 };
 
 const assertDefaultSettings = async (page) => {
@@ -94,62 +137,50 @@ const assertDefaultSettings = async (page) => {
   });
 };
 
-const disableThroughPopup = async (page) => {
+const disableThroughPopup = async (page, expectedPopup) => {
   await page.locator("#enabled-toggle").click();
   await page.waitForFunction(async () => {
     const storedData = await chrome.storage.local.get("settings");
     return storedData.settings?.enabled === false;
   });
-  assert.equal(await page.locator("#enabled-status").textContent(), "Disabled");
+  assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusDisabled);
 };
 
-const assertPopupDisabled = async (page) => {
+const assertPopupDisabled = async (page, expectedPopup) => {
   assert.equal(await page.locator("#enabled-toggle").isChecked(), false);
-  assert.equal(await page.locator("#enabled-status").textContent(), "Disabled");
+  assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusDisabled);
+  assert.equal(await page.locator("#enabled-label").textContent(), expectedPopup.enabledLabel);
 };
 
 const assertNoRuntimeErrors = () => {
   assert.deepEqual(runtimeErrors, [], `Runtime errors:\n${runtimeErrors.join("\n")}`);
 };
 
-const verifyExtension = async () => {
-  const braveExecutablePath = findBraveExecutable();
-  const manifest = await readManifest();
-  assertNoContentScripts(manifest);
-
-  await mkdir(artifactsDir, { recursive: true });
-  const profileDir = await mkdtemp(join(tmpdir(), "yt-anti-repeat-verify-"));
+const verifyLocale = async (braveExecutablePath, locale) => {
+  const profileDir = await mkdtemp(join(tmpdir(), `yt-anti-repeat-verify-${locale.language}-`));
   let browserContext;
 
   try {
-    browserContext = await launchBrave(braveExecutablePath, profileDir);
+    browserContext = await launchBrave(braveExecutablePath, profileDir, locale.language);
     const extensionId = await readExtensionId(browserContext);
-    console.log(`loaded extension ${extensionId}`);
-
     let page = await openPopup(browserContext, extensionId);
-    await assertPopupEnabled(page);
-    await assertDefaultSettings(page);
-    await captureScreenshot(page, "popup-enabled.png");
-    console.log("settings seeded with spec defaults");
 
-    await disableThroughPopup(page);
-    await captureScreenshot(page, "popup-disabled.png");
-    console.log("toggle persisted to storage");
+    await assertLocalizedPopup(page, locale.popup);
+    await assertDefaultSettings(page);
+    await captureScreenshot(page, `popup-${locale.language}-enabled.png`);
+
+    await disableThroughPopup(page, locale.popup);
+    await captureScreenshot(page, `popup-${locale.language}-disabled.png`);
 
     await browserContext.close();
-    browserContext = undefined;
-
-    browserContext = await launchBrave(braveExecutablePath, profileDir);
+    browserContext = await launchBrave(braveExecutablePath, profileDir, locale.language);
     const restartedExtensionId = await readExtensionId(browserContext);
     assert.equal(restartedExtensionId, extensionId);
 
     page = await openPopup(browserContext, extensionId);
-    await assertPopupDisabled(page);
-    await captureScreenshot(page, "popup-after-restart.png");
-    console.log("settings survived browser restart");
-
-    assertNoRuntimeErrors();
-    console.log("verify OK");
+    await assertPopupDisabled(page, locale.popup);
+    await captureScreenshot(page, `popup-${locale.language}-after-restart.png`);
+    console.log(`${locale.description}: popup texts and settings survived a restart`);
   } finally {
     if (browserContext) {
       await browserContext.close().catch(() => {});
@@ -157,6 +188,22 @@ const verifyExtension = async () => {
 
     await rm(profileDir, { recursive: true, force: true });
   }
+};
+
+const verifyExtension = async () => {
+  const braveExecutablePath = findBraveExecutable();
+  const manifest = await readManifest();
+  assertLocalizedManifest(manifest);
+  assertLocaleBundles();
+
+  await mkdir(artifactsDir, { recursive: true });
+
+  for (const locale of locales) {
+    await verifyLocale(braveExecutablePath, locale);
+  }
+
+  assertNoRuntimeErrors();
+  console.log("verify OK");
 };
 
 await verifyExtension();

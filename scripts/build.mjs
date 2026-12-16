@@ -26,5 +26,6 @@ await build({
 
 await cp(`${sourceDir}manifest.json`, `${distDir}manifest.json`);
 await cp(`${sourceDir}src/popup.html`, `${distDir}popup.html`);
+await cp(`${sourceDir}_locales`, `${distDir}_locales`, { recursive: true });
 
 console.log(`Built extension into ${distDir}`);
