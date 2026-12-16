@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   checks:
-    name: Format, types, tests and build
+    name: Checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,5 +29,15 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Brave verification is not run on GitHub runners (no Brave installed)
-        run: echo 'Run npm run verify locally, it needs Brave on a desktop machine.'
+      - name: Install Brave
+        run: |
+          sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
+          sudo apt-get update
+          sudo apt-get install -y brave-browser
+      - name: Allow the Chromium sandbox on Ubuntu 24.04
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Verify extension in Brave
+        run: npm run verify
+        env:
+          BRAVE_PATH: /usr/bin/brave-browser

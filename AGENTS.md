@@ -86,7 +86,7 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 
 - After every file edit, run `npm run format`.
 - Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
-- GitHub Actions runs those same checks on every push and pull request. `npm run verify` needs a real Brave install, so it stays local and never runs in CI.
+- GitHub Actions runs those same checks on every push and pull request, plus `npm run verify` after installing Brave on the runner.
 
 ## Agent skills
 

@@ -16,7 +16,7 @@ npm run build
 npm run verify
 ```
 
-`check` runs Biome over TypeScript, JavaScript, JSON and Markdown without writing, `format` applies the same rules with fixes. GitHub Actions runs `check`, `typecheck`, tests and the build on every push and pull request. `verify` loads the built artifact in a real Brave on a temporary profile, so it stays local: GitHub runners have no Brave installed.
+`check` runs Biome over TypeScript, JavaScript, JSON and Markdown without writing, `format` applies the same rules with fixes. GitHub Actions runs `check`, `typecheck`, tests, the build and the Brave verification on every push and pull request; the workflow installs Brave on the runner. Locally, `verify` needs a Brave install and uses `BRAVE_PATH` when it lives outside the default locations.
 
 ## Agent skills
 
