@@ -7,6 +7,7 @@ type PlayerVideoData = {
   // biome-ignore lint/style/useNamingConvention: the YouTube player API returns snake_case fields
   video_id?: string;
   isLive?: boolean;
+  title?: string;
 };
 
 type PlayerResponse = {
@@ -55,6 +56,16 @@ const readChannelId = (player: MoviePlayer | null): string => {
   }
 
   return document.querySelector<HTMLMetaElement>('meta[itemprop="channelId"]')?.content ?? "";
+};
+
+const readVideoTitle = (player: MoviePlayer | null): string => {
+  const playerTitle = player?.getVideoData?.()?.title?.trim();
+
+  if (playerTitle) {
+    return playerTitle;
+  }
+
+  return document.title.replace(/ - YouTube$/, "").trim();
 };
 
 type EntrySourceInput = {
@@ -124,7 +135,15 @@ const emitWatchEntered = () => {
   const source = resolveEntrySource({ isClicked, startSeconds, isFirstEntry: entryCount === 0 });
   const isLive = isLivePlayback(player, video);
 
-  postToIsolatedWorld({ kind: "watchEntered", videoId: urlVideoId, channelId: readChannelId(player), source, startSeconds, isLive });
+  postToIsolatedWorld({
+    kind: "watchEntered",
+    videoId: urlVideoId,
+    channelId: readChannelId(player),
+    title: readVideoTitle(player),
+    source,
+    startSeconds,
+    isLive,
+  });
   emittedVideoId = urlVideoId;
   entryCount += 1;
 

@@ -49,5 +49,17 @@
   },
   "maxSkipAttemptsError": {
     "message": "Enter a whole number, at least 1."
+  },
+  "noTrackPlaying": {
+    "message": "Nothing playing"
+  },
+  "banTrackButton": {
+    "message": "Never play this track"
+  },
+  "banChannelButton": {
+    "message": "Never play this channel"
+  },
+  "bannedUntil": {
+    "message": "Blocked until $1."
   }
 }

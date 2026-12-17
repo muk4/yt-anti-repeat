@@ -49,5 +49,17 @@
   },
   "maxSkipAttemptsError": {
     "message": "Wpisz całkowitą liczbę, co najmniej 1."
+  },
+  "noTrackPlaying": {
+    "message": "Nic nie jest odtwarzane"
+  },
+  "banTrackButton": {
+    "message": "Nigdy nie odtwarzaj tego utworu"
+  },
+  "banChannelButton": {
+    "message": "Nigdy nie odtwarzaj tego kanału"
+  },
+  "bannedUntil": {
+    "message": "Zablokowane do $1."
   }
 }

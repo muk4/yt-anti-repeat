@@ -1,11 +1,14 @@
-import { type Decision, evaluate } from "./core/decision";
+import { type BansByTarget, findActiveBan, validateBans } from "./core/bans";
+import { type Decision, type EntrySource, evaluate } from "./core/decision";
 import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, skipEvent } from "./core/eventLog";
 import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./core/listening";
 import { type Settings, validateSettings } from "./core/settings";
 import { planSkipStep, type QueueRow } from "./core/skip";
 import { RECORD_SKIP_MESSAGE } from "./shared/badge";
+import { requestBans } from "./shared/bansMessages";
 import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
-import { appendToEventLog, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
+import { CLEAR_CURRENT_TRACK_MESSAGE, CURRENT_TRACK_MESSAGE, type CurrentTrack } from "./shared/currentTrack";
+import { appendToEventLog, BANS_KEY, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
 
 const MEASUREMENT_INTERVAL_MS = 1000;
 const HISTORY_FLUSH_INTERVAL_MS = 5000;
@@ -35,7 +38,9 @@ type PendingSkip = {
 };
 
 let settings: Settings | undefined;
+let bansByTarget: BansByTarget = {};
 let historyByVideoId: ListeningHistory = {};
+let currentTrack: CurrentTrack | undefined;
 let stateLoader: Promise<void> | undefined;
 let trackListening: TrackListening | undefined;
 let skipRun: SkipRun | undefined;
@@ -54,6 +59,7 @@ const isRunActive = (run: SkipRun, sequence: number): boolean => sequence === en
 const loadState = (): Promise<void> => {
   stateLoader ??= (async () => {
     settings = await loadSettings();
+    bansByTarget = await requestBans();
     historyByVideoId = await loadListeningHistory();
   })();
 
@@ -61,7 +67,7 @@ const loadState = (): Promise<void> => {
 };
 
 const appendLog = (event: LogEvent): void => {
-  appendToEventLog(event);
+  void appendToEventLog(event);
 };
 
 const flushListening = (now: number, isFinal: boolean) => {
@@ -227,8 +233,25 @@ const clickNextTrack = async (): Promise<boolean> => {
   return result?.command === "clickNext" && result.isClicked;
 };
 
+type RuntimeMessage =
+  | { kind: typeof RECORD_SKIP_MESSAGE }
+  | { kind: typeof CURRENT_TRACK_MESSAGE; track: CurrentTrack }
+  | { kind: typeof CLEAR_CURRENT_TRACK_MESSAGE };
+
+const sendRuntimeMessage = (message: RuntimeMessage): void => {
+  chrome.runtime.sendMessage(message).catch(() => undefined);
+};
+
 const recordSkipOnBadge = () => {
-  chrome.runtime.sendMessage({ kind: RECORD_SKIP_MESSAGE }).catch(() => undefined);
+  sendRuntimeMessage({ kind: RECORD_SKIP_MESSAGE });
+};
+
+const reportCurrentTrack = (track: CurrentTrack) => {
+  sendRuntimeMessage({ kind: CURRENT_TRACK_MESSAGE, track });
+};
+
+const clearReportedCurrentTrack = () => {
+  sendRuntimeMessage({ kind: CLEAR_CURRENT_TRACK_MESSAGE });
 };
 
 const clearNavigationTimer = () => {
@@ -266,8 +289,20 @@ const logPendingSkip = (now: number, videoId: string) => {
   pendingSkip = undefined;
 };
 
+type TrackEvaluation = {
+  source: EntrySource;
+  videoId: string;
+  channelId: string;
+  isLive: boolean;
+  settings: Settings;
+  now: number;
+};
+
+const evaluateTrack = ({ source, videoId, channelId, isLive, settings: currentSettings, now }: TrackEvaluation): Decision =>
+  evaluate({ source, isLive, videoId, channelId, historyEntry: historyByVideoId[videoId], bansByTarget, settings: currentSettings, now });
+
 const evaluateCandidate = (videoId: string, currentSettings: Settings): Decision =>
-  evaluate({ source: "unknown", isLive: false, historyEntry: historyByVideoId[videoId], settings: currentSettings, now: Date.now() });
+  evaluateTrack({ source: "unknown", videoId, channelId: "", isLive: false, settings: currentSettings, now: Date.now() });
 
 const jumpToQueueRow = async (videoId: string, row: QueueRow, run: SkipRun, sequence: number) => {
   const isClicked = await clickQueueRow(row.index);
@@ -361,6 +396,8 @@ const handleWatchEntry = async (entry: WatchEntry) => {
 
   clearNavigationTimer();
   stopTrackListening(now);
+  currentTrack = { videoId: entry.videoId, channelId: entry.channelId, title: entry.title };
+  reportCurrentTrack(currentTrack);
 
   if (!currentSettings?.enabled) {
     skipRun = undefined;
@@ -372,10 +409,11 @@ const handleWatchEntry = async (entry: WatchEntry) => {
   logPendingSkip(now, entry.videoId);
   appendLog(attemptEvent({ now, videoId: entry.videoId, source: entry.source }));
 
-  const decision = evaluate({
+  const decision = evaluateTrack({
     source: entry.source,
+    videoId: entry.videoId,
+    channelId: entry.channelId,
     isLive: entry.isLive,
-    historyEntry: historyByVideoId[entry.videoId],
     settings: currentSettings,
     now,
   });
@@ -401,14 +439,44 @@ const handleUserGesture = async (videoId: string) => {
   }
 
   const now = Date.now();
+  const channelId = currentTrack?.videoId === videoId ? currentTrack.channelId : "";
+  const decision = evaluateTrack({ source: "click", videoId, channelId, isLive: false, settings: currentSettings, now });
+
+  appendLog(decisionEvent({ now, videoId, decision }));
+
+  if (decision.action === "skip") {
+    void pausePlayback();
+    return;
+  }
 
   entrySequence += 1;
   skipRun = undefined;
   pendingSkip = undefined;
   blockedVideoId = undefined;
   clearNavigationTimer();
-  appendLog(decisionEvent({ now, videoId, decision: { action: "play", reason: "user-gesture" } }));
   startTrackListening(videoId, now);
+};
+
+const skipCurrentTrackWhenBanned = async () => {
+  await loadState();
+
+  const currentSettings = settings;
+  const track = currentTrack;
+  const now = Date.now();
+  const ban = track === undefined ? undefined : findActiveBan({ bansByTarget, videoId: track.videoId, channelId: track.channelId, now });
+
+  if (!currentSettings?.enabled || !track || ban === undefined || trackListening?.videoId !== track.videoId) {
+    return;
+  }
+
+  const reason = ban.scope === "track" ? "ban-track" : "ban-channel";
+  entrySequence += 1;
+  const sequence = entrySequence;
+
+  clearNavigationTimer();
+  appendLog(decisionEvent({ now, videoId: track.videoId, decision: { action: "skip", reason } }));
+  stopTrackListening(now);
+  void startSkip(track.videoId, sequence, currentSettings);
 };
 
 const resolveCommand = (message: { requestId: number; result: CommandResult }) => {
@@ -443,21 +511,30 @@ window.addEventListener("message", (event) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  const settingsChange = changes[SETTINGS_KEY];
-
-  if (areaName !== "local" || !settingsChange) {
+  if (areaName !== "local") {
     return;
   }
 
-  settings = validateSettings(settingsChange.newValue);
+  const settingsChange = changes[SETTINGS_KEY];
 
-  if (!settings.enabled) {
-    entrySequence += 1;
-    skipRun = undefined;
-    pendingSkip = undefined;
-    blockedVideoId = undefined;
-    clearNavigationTimer();
-    stopTrackListening(Date.now());
+  if (settingsChange) {
+    settings = validateSettings(settingsChange.newValue);
+
+    if (!settings.enabled) {
+      entrySequence += 1;
+      skipRun = undefined;
+      pendingSkip = undefined;
+      blockedVideoId = undefined;
+      clearNavigationTimer();
+      stopTrackListening(Date.now());
+    }
+  }
+
+  const bansChange = changes[BANS_KEY];
+
+  if (bansChange) {
+    bansByTarget = validateBans(bansChange.newValue);
+    void skipCurrentTrackWhenBanned();
   }
 });
 
@@ -473,6 +550,7 @@ document.addEventListener(
 window.addEventListener("pagehide", () => {
   measurePlayback();
   stopTrackListening(Date.now());
+  clearReportedCurrentTrack();
 });
 
 void loadState();
