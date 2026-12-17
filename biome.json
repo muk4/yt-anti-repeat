@@ -6,8 +6,9 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!package-lock.json", "!.agents", "!skills-lock.json", "!.opencode"]
+    "includes": ["**", "!**/dist", "!package-lock.json", "!.agents", "!skills-lock.json", "!.opencode", "!scripts/formatting/blank-lines.grit"]
   },
+  "plugins": ["./scripts/formatting/blank-lines.grit"],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -18,6 +19,14 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "nursery": {
+        "useConsistentFunctionStyle": {
+          "level": "error",
+          "options": {
+            "style": "declaration"
+          }
+        }
+      },
       "style": {
         "noNonNullAssertion": "off",
         "useBlockStatements": {

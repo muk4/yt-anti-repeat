@@ -22,46 +22,63 @@ type SkipRecord = { now: number; from: string; to: string; via: SkipVia; attempt
 type ExhaustedRecord = { now: number; videoId: string; candidatesChecked: number };
 type SettingsRecord = { now: number; changed: Partial<Settings> };
 
-export const attemptEvent = ({ now, videoId, source }: AttemptRecord): LogEvent => ({ t: now, type: "attempt", videoId, source });
+export function attemptEvent({ now, videoId, source }: AttemptRecord): LogEvent {
+  return { t: now, type: "attempt", videoId, source };
+}
 
-export const decisionEvent = ({ now, videoId, decision }: DecisionRecord): LogEvent => ({
-  t: now,
-  type: "decision",
-  videoId,
-  action: decision.action,
-  reason: decision.reason,
-});
+export function decisionEvent({ now, videoId, decision }: DecisionRecord): LogEvent {
+  return {
+    t: now,
+    type: "decision",
+    videoId,
+    action: decision.action,
+    reason: decision.reason,
+  };
+}
 
-export const progressEvent = ({ now, videoId, listenedSeconds, maxWatchedPercentage }: ProgressRecord): LogEvent => ({
-  t: now,
-  type: "progress",
-  videoId,
-  listenedSeconds,
-  maxWatchedPercentage,
-});
+export function progressEvent({ now, videoId, listenedSeconds, maxWatchedPercentage }: ProgressRecord): LogEvent {
+  return {
+    t: now,
+    type: "progress",
+    videoId,
+    listenedSeconds,
+    maxWatchedPercentage,
+  };
+}
 
-export const skipEvent = ({ now, from, to, via, attempt }: SkipRecord): LogEvent => ({ t: now, type: "skip", from, to, via, attempt });
+export function skipEvent({ now, from, to, via, attempt }: SkipRecord): LogEvent {
+  return { t: now, type: "skip", from, to, via, attempt };
+}
 
-export const exhaustedEvent = ({ now, videoId, candidatesChecked }: ExhaustedRecord): LogEvent => ({
-  t: now,
-  type: "exhausted",
-  videoId,
-  candidatesChecked,
-});
+export function exhaustedEvent({ now, videoId, candidatesChecked }: ExhaustedRecord): LogEvent {
+  return {
+    t: now,
+    type: "exhausted",
+    videoId,
+    candidatesChecked,
+  };
+}
 
-export const banEvent = (ban: Ban): LogEvent => ({
-  t: ban.createdAt,
-  type: "ban",
-  scope: ban.scope,
-  target: ban.target,
-  expiresAt: ban.expiresAt,
-});
+export function banEvent(ban: Ban): LogEvent {
+  return {
+    t: ban.createdAt,
+    type: "ban",
+    scope: ban.scope,
+    target: ban.target,
+    expiresAt: ban.expiresAt,
+  };
+}
 
-export const settingsEvent = ({ now, changed }: SettingsRecord): LogEvent => ({ t: now, type: "settings", changed });
+export function settingsEvent({ now, changed }: SettingsRecord): LogEvent {
+  return { t: now, type: "settings", changed };
+}
 
-export const appendEvent = (eventLog: LogEvent[], event: LogEvent): LogEvent[] => [...eventLog, event];
+export function appendEvent(eventLog: LogEvent[], event: LogEvent): LogEvent[] {
+  return [...eventLog, event];
+}
 
 const LOG_EVENT_TYPES: readonly string[] = ["attempt", "decision", "progress", "skip", "exhausted", "ban", "settings", "history-cleared"];
 
-export const isLogEvent = (value: unknown): value is LogEvent =>
-  isRecord(value) && typeof value.t === "number" && typeof value.type === "string" && LOG_EVENT_TYPES.includes(value.type);
+export function isLogEvent(value: unknown): value is LogEvent {
+  return isRecord(value) && typeof value.t === "number" && typeof value.type === "string" && LOG_EVENT_TYPES.includes(value.type);
+}

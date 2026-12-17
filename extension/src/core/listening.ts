@@ -24,9 +24,11 @@ const MIN_PERCENTAGE = 0;
 const MAX_PERCENTAGE = 100;
 const END_TOLERANCE_SECONDS = 3;
 
-const clampPercentage = (percentage: number): number => Math.min(MAX_PERCENTAGE, Math.max(MIN_PERCENTAGE, percentage));
+function clampPercentage(percentage: number): number {
+  return Math.min(MAX_PERCENTAGE, Math.max(MIN_PERCENTAGE, percentage));
+}
 
-const watchedPercentageFor = ({ currentTimeSeconds, durationSeconds }: ListeningSample): number => {
+function watchedPercentageFor({ currentTimeSeconds, durationSeconds }: ListeningSample): number {
   const isMeasurable = Number.isFinite(currentTimeSeconds) && Number.isFinite(durationSeconds) && durationSeconds > 0;
 
   if (!isMeasurable || currentTimeSeconds <= 0) {
@@ -40,14 +42,16 @@ const watchedPercentageFor = ({ currentTimeSeconds, durationSeconds }: Listening
   }
 
   return clampPercentage((currentTimeSeconds / durationSeconds) * MAX_PERCENTAGE);
-};
+}
 
-export const startListeningState = (previousMaxWatchedPercentage: number): ListeningState => ({
-  maxWatchedPercentage: clampPercentage(previousMaxWatchedPercentage),
-  listenedSeconds: 0,
-});
+export function startListeningState(previousMaxWatchedPercentage: number): ListeningState {
+  return {
+    maxWatchedPercentage: clampPercentage(previousMaxWatchedPercentage),
+    listenedSeconds: 0,
+  };
+}
 
-export const accumulateListening = (state: ListeningState, sample: ListeningSample): ListeningState => {
+export function accumulateListening(state: ListeningState, sample: ListeningSample): ListeningState {
   if (sample.isAdShowing) {
     return state;
   }
@@ -56,7 +60,7 @@ export const accumulateListening = (state: ListeningState, sample: ListeningSamp
     maxWatchedPercentage: Math.max(state.maxWatchedPercentage, watchedPercentageFor(sample)),
     listenedSeconds: state.listenedSeconds + Math.max(sample.playedSeconds, 0),
   };
-};
+}
 
 export type ListenRecord = {
   state: ListeningState;
@@ -66,7 +70,7 @@ export type ListenRecord = {
   settings: Settings;
 };
 
-export const toHistoryEntry = ({ state, previousEntry, recordedAt, isNewListen, settings }: ListenRecord): HistoryEntry => {
+export function toHistoryEntry({ state, previousEntry, recordedAt, isNewListen, settings }: ListenRecord): HistoryEntry {
   const listenRetentionMs = Math.max(settings.cooldownMs, settings.windowMs);
   const retainedListenTimesMs = (previousEntry?.listenTimesMs ?? []).filter((listenTimeMs) => recordedAt - listenTimeMs <= listenRetentionMs);
 
@@ -74,20 +78,25 @@ export const toHistoryEntry = ({ state, previousEntry, recordedAt, isNewListen, 
     listenTimesMs: isNewListen ? [...retainedListenTimesMs, recordedAt] : retainedListenTimesMs,
     maxWatchedPercentage: Math.max(state.maxWatchedPercentage, previousEntry?.maxWatchedPercentage ?? MIN_PERCENTAGE),
   };
-};
+}
 
-const isValidListenTime = (value: unknown): value is number => isFiniteNumber(value) && value >= 0;
+function isValidListenTime(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= 0;
+}
 
-const isHistoryEntry = (value: unknown): value is HistoryEntry =>
-  isRecord(value) &&
-  Array.isArray(value.listenTimesMs) &&
-  value.listenTimesMs.length > 0 &&
-  value.listenTimesMs.every(isValidListenTime) &&
-  isFiniteNumber(value.maxWatchedPercentage) &&
-  value.maxWatchedPercentage >= MIN_PERCENTAGE &&
-  value.maxWatchedPercentage <= MAX_PERCENTAGE;
+function isHistoryEntry(value: unknown): value is HistoryEntry {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.listenTimesMs) &&
+    value.listenTimesMs.length > 0 &&
+    value.listenTimesMs.every(isValidListenTime) &&
+    isFiniteNumber(value.maxWatchedPercentage) &&
+    value.maxWatchedPercentage >= MIN_PERCENTAGE &&
+    value.maxWatchedPercentage <= MAX_PERCENTAGE
+  );
+}
 
-export const validateListeningHistory = (value: unknown): ListeningHistory => {
+export function validateListeningHistory(value: unknown): ListeningHistory {
   if (!isRecord(value)) {
     return {};
   }
@@ -101,4 +110,4 @@ export const validateListeningHistory = (value: unknown): ListeningHistory => {
   }
 
   return history;
-};
+}

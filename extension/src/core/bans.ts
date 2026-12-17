@@ -26,9 +26,11 @@ type BanLookup = {
 
 const BAN_DURATION_MONTHS = 6;
 
-const daysInMonth = (year: number, month: number): number => new Date(year, month + 1, 0).getDate();
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate();
+}
 
-const addCalendarMonths = (timestamp: number, months: number): number => {
+function addCalendarMonths(timestamp: number, months: number): number {
   const sourceDate = new Date(timestamp);
   const targetYear = sourceDate.getFullYear();
   const targetMonth = sourceDate.getMonth() + months;
@@ -43,21 +45,27 @@ const addCalendarMonths = (timestamp: number, months: number): number => {
     sourceDate.getSeconds(),
     sourceDate.getMilliseconds(),
   ).getTime();
-};
+}
 
-export const banExpiresAt = (createdAt: number): number => addCalendarMonths(createdAt, BAN_DURATION_MONTHS);
+export function banExpiresAt(createdAt: number): number {
+  return addCalendarMonths(createdAt, BAN_DURATION_MONTHS);
+}
 
-export const createBan = ({ scope, target, createdAt }: NewBan): Ban => ({ scope, target, createdAt, expiresAt: banExpiresAt(createdAt) });
+export function createBan({ scope, target, createdAt }: NewBan): Ban {
+  return { scope, target, createdAt, expiresAt: banExpiresAt(createdAt) };
+}
 
-export const isBanActive = (ban: Ban | undefined, now: number): ban is Ban => ban !== undefined && now < ban.expiresAt;
+export function isBanActive(ban: Ban | undefined, now: number): ban is Ban {
+  return ban !== undefined && now < ban.expiresAt;
+}
 
-export const activeBanForTarget = (bansByTarget: BansByTarget, target: string, now: number): Ban | undefined => {
+export function activeBanForTarget(bansByTarget: BansByTarget, target: string, now: number): Ban | undefined {
   const ban = bansByTarget[target];
 
   return isBanActive(ban, now) ? ban : undefined;
-};
+}
 
-export const findActiveBan = ({ bansByTarget, videoId, channelId, now }: BanLookup): Ban | undefined => {
+export function findActiveBan({ bansByTarget, videoId, channelId, now }: BanLookup): Ban | undefined {
   const trackBan = activeBanForTarget(bansByTarget, videoId, now);
 
   if (trackBan !== undefined) {
@@ -69,9 +77,9 @@ export const findActiveBan = ({ bansByTarget, videoId, channelId, now }: BanLook
   }
 
   return activeBanForTarget(bansByTarget, channelId, now);
-};
+}
 
-export const pruneExpiredBans = (bansByTarget: BansByTarget, now: number): BansByTarget => {
+export function pruneExpiredBans(bansByTarget: BansByTarget, now: number): BansByTarget {
   const activeBans: BansByTarget = {};
 
   for (const [target, ban] of Object.entries(bansByTarget)) {
@@ -81,11 +89,13 @@ export const pruneExpiredBans = (bansByTarget: BansByTarget, now: number): BansB
   }
 
   return activeBans;
-};
+}
 
-const isBanScope = (value: unknown): value is BanScope => value === "track" || value === "channel";
+function isBanScope(value: unknown): value is BanScope {
+  return value === "track" || value === "channel";
+}
 
-export const isBan = (value: unknown): value is Ban => {
+export function isBan(value: unknown): value is Ban {
   if (!isRecord(value)) {
     return false;
   }
@@ -93,11 +103,13 @@ export const isBan = (value: unknown): value is Ban => {
   const { scope, target, createdAt, expiresAt } = value;
 
   return isBanScope(scope) && typeof target === "string" && target !== "" && isFiniteNumber(createdAt) && isFiniteNumber(expiresAt);
-};
+}
 
-const readBan = (target: string, value: unknown): Ban | undefined => (isBan(value) && value.target === target ? value : undefined);
+function readBan(target: string, value: unknown): Ban | undefined {
+  return isBan(value) && value.target === target ? value : undefined;
+}
 
-export const validateBans = (value: unknown): BansByTarget => {
+export function validateBans(value: unknown): BansByTarget {
   if (!isRecord(value)) {
     return {};
   }
@@ -113,4 +125,4 @@ export const validateBans = (value: unknown): BansByTarget => {
   }
 
   return bansByTarget;
-};
+}

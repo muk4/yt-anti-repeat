@@ -22,7 +22,7 @@ type DurationField = {
   range: NumberRange;
 };
 
-const queryRequired = <ElementType extends Element>(selector: string): ElementType => {
+function queryRequired<ElementType extends Element>(selector: string): ElementType {
   const element = document.querySelector<ElementType>(selector);
 
   if (!element) {
@@ -30,7 +30,7 @@ const queryRequired = <ElementType extends Element>(selector: string): ElementTy
   }
 
   return element;
-};
+}
 
 const enabledToggle = queryRequired<HTMLInputElement>("#enabled-toggle");
 const enabledStatus = queryRequired<HTMLParagraphElement>("#enabled-status");
@@ -85,22 +85,24 @@ let settings: Settings | undefined;
 let bansByTarget: BansByTarget = {};
 let currentTrack: CurrentTrack | undefined;
 
-const renderEnabledState = (currentSettings: Settings) => {
+function renderEnabledState(currentSettings: Settings) {
   enabledToggle.checked = currentSettings.enabled;
   enabledStatus.textContent = translate(currentSettings.enabled ? "statusEnabled" : "statusDisabled");
-};
+}
 
-const formatExpiryDate = (expiresAt: number): string => new Date(expiresAt).toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: "medium" });
+function formatExpiryDate(expiresAt: number): string {
+  return new Date(expiresAt).toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: "medium" });
+}
 
-const renderBanStatus = (blockingBan: Ban | undefined) => {
+function renderBanStatus(blockingBan: Ban | undefined) {
   banStatus.hidden = blockingBan === undefined;
 
   if (blockingBan !== undefined) {
     banStatus.textContent = translate("bannedUntil", formatExpiryDate(blockingBan.expiresAt));
   }
-};
+}
 
-const renderCurrentTrack = () => {
+function renderCurrentTrack() {
   const track = currentTrack;
 
   if (!track) {
@@ -108,6 +110,7 @@ const renderCurrentTrack = () => {
     banTrackButton.disabled = true;
     banChannelButton.disabled = true;
     renderBanStatus(undefined);
+
     return;
   }
 
@@ -119,9 +122,9 @@ const renderCurrentTrack = () => {
   banTrackButton.disabled = trackBan !== undefined || channelBan !== undefined;
   banChannelButton.disabled = track.channelId === "" || channelBan !== undefined;
   renderBanStatus(trackBan ?? channelBan);
-};
+}
 
-const banCurrentTarget = async (scope: BanScope) => {
+async function banCurrentTarget(scope: BanScope) {
   const track = currentTrack;
   const target = scope === "track" ? track?.videoId : track?.channelId;
 
@@ -134,14 +137,14 @@ const banCurrentTarget = async (scope: BanScope) => {
 
   bansByTarget = await requestBan(ban);
   renderCurrentTrack();
-};
+}
 
-const renderFieldError = (input: HTMLInputElement, error: HTMLElement, isValid: boolean) => {
+function renderFieldError(input: HTMLInputElement, error: HTMLElement, isValid: boolean) {
   error.hidden = isValid;
   input.setAttribute("aria-invalid", String(!isValid));
-};
+}
 
-const applySettingsField = <Field extends keyof Settings>(field: Field, value: Settings[Field]) => {
+function applySettingsField<Field extends keyof Settings>(field: Field, value: Settings[Field]) {
   enqueueSettingsWrite(async () => {
     const currentSettings = settings;
 
@@ -152,9 +155,9 @@ const applySettingsField = <Field extends keyof Settings>(field: Field, value: S
     settings = await saveSettings({ ...currentSettings, [field]: value });
     await appendToEventLog(settingsEvent({ now: Date.now(), changed: settingsChange(field, value) }));
   });
-};
+}
 
-const handleNumberFieldChange = (field: NumberField) => {
+function handleNumberFieldChange(field: NumberField) {
   const value = parseSettingsNumber(field.input.value, field.range);
 
   renderFieldError(field.input, field.error, value !== undefined);
@@ -165,9 +168,9 @@ const handleNumberFieldChange = (field: NumberField) => {
 
   field.input.value = String(value);
   applySettingsField(field.setting, value);
-};
+}
 
-const readDurationMs = (field: DurationField): number | undefined => {
+function readDurationMs(field: DurationField): number | undefined {
   const amount = parseSettingsNumber(field.input.value, field.range);
   const unit = field.unitSelect.value;
 
@@ -176,9 +179,9 @@ const readDurationMs = (field: DurationField): number | undefined => {
   }
 
   return toMilliseconds({ amount, unit });
-};
+}
 
-const handleDurationFieldChange = (field: DurationField) => {
+function handleDurationFieldChange(field: DurationField) {
   const milliseconds = readDurationMs(field);
 
   renderFieldError(field.input, field.error, milliseconds !== undefined);
@@ -188,27 +191,27 @@ const handleDurationFieldChange = (field: DurationField) => {
   }
 
   applySettingsField(field.setting, milliseconds);
-};
+}
 
-const renderNumberField = (field: NumberField, value: number) => {
+function renderNumberField(field: NumberField, value: number) {
   field.input.value = String(value);
-};
+}
 
-const renderDurationField = (field: DurationField, milliseconds: number) => {
+function renderDurationField(field: DurationField, milliseconds: number) {
   const duration = fromMilliseconds(milliseconds);
 
   field.input.value = String(duration.amount);
   field.unitSelect.value = duration.unit;
-};
+}
 
-const renderSettings = (currentSettings: Settings) => {
+function renderSettings(currentSettings: Settings) {
   renderNumberField(thresholdField, currentSettings.thresholdPercentage);
   renderNumberField(windowCountField, currentSettings.windowCount);
   renderNumberField(attemptsField, currentSettings.maxSkipAttempts);
   renderDurationField(cooldownField, currentSettings.cooldownMs);
   renderDurationField(windowLengthField, currentSettings.windowMs);
   settingsFields.disabled = false;
-};
+}
 
 document.documentElement.lang = chrome.i18n.getUILanguage();
 translateDocument(document);
@@ -237,7 +240,7 @@ for (const field of durationFields) {
   field.unitSelect.addEventListener("change", () => handleDurationFieldChange(field));
 }
 
-const loadPopup = async () => {
+async function loadPopup() {
   const loadedSettings = await loadSettings();
 
   settings = loadedSettings;
@@ -247,6 +250,6 @@ const loadPopup = async () => {
   bansByTarget = await requestBans();
   currentTrack = await loadCurrentTrack();
   renderCurrentTrack();
-};
+}
 
 void loadPopup();

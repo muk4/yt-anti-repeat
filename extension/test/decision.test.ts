@@ -8,7 +8,9 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const NOW = 1000 * DAY_MS;
 
-const entryPlayedAt = (listenTimesMs: number[], maxWatchedPercentage = 100): HistoryEntry => ({ listenTimesMs, maxWatchedPercentage });
+function entryPlayedAt(listenTimesMs: number[], maxWatchedPercentage = 100): HistoryEntry {
+  return { listenTimesMs, maxWatchedPercentage };
+}
 
 const heardEntry = entryPlayedAt([NOW - DAY_MS]);
 
@@ -16,7 +18,9 @@ const banCreatedAt = NOW - DAY_MS;
 const trackBan = createBan({ scope: "track", target: "videoA", createdAt: banCreatedAt });
 const channelBan = createBan({ scope: "channel", target: "channelA", createdAt: banCreatedAt });
 
-const bansOf = (...bans: Ban[]): BansByTarget => Object.fromEntries(bans.map((ban) => [ban.target, ban]));
+function bansOf(...bans: Ban[]): BansByTarget {
+  return Object.fromEntries(bans.map((ban) => [ban.target, ban]));
+}
 
 type EvaluationCase = {
   label: string;
@@ -294,8 +298,8 @@ const evaluationCases: EvaluationCase[] = [
   },
 ];
 
-const evaluateCase = (testCase: EvaluationCase): Decision =>
-  evaluate({
+function evaluateCase(testCase: EvaluationCase): Decision {
+  return evaluate({
     source: testCase.source,
     isLive: testCase.isLive,
     videoId: testCase.videoId ?? "videoA",
@@ -305,9 +309,10 @@ const evaluateCase = (testCase: EvaluationCase): Decision =>
     settings: testCase.settings,
     now: testCase.now ?? NOW,
   });
+}
 
-const evaluateWith = (settings: Settings, entry: HistoryEntry | undefined, overrides: Partial<EvaluationInput> = {}): Decision =>
-  evaluate({
+function evaluateWith(settings: Settings, entry: HistoryEntry | undefined, overrides: Partial<EvaluationInput> = {}): Decision {
+  return evaluate({
     source: "autoplay",
     isLive: false,
     videoId: "videoA",
@@ -318,6 +323,7 @@ const evaluateWith = (settings: Settings, entry: HistoryEntry | undefined, overr
     now: NOW,
     ...overrides,
   });
+}
 
 describe("evaluate", () => {
   it.each(evaluationCases)("$label", (testCase) => {

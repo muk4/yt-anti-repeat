@@ -13,16 +13,19 @@ import { DEFAULT_SETTINGS } from "../src/core/settings";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const sample = (overrides: Partial<ListeningSample>): ListeningSample => ({
-  currentTimeSeconds: 0,
-  durationSeconds: 100,
-  playedSeconds: 1,
-  isAdShowing: false,
-  ...overrides,
-});
+function sample(overrides: Partial<ListeningSample>): ListeningSample {
+  return {
+    currentTimeSeconds: 0,
+    durationSeconds: 100,
+    playedSeconds: 1,
+    isAdShowing: false,
+    ...overrides,
+  };
+}
 
-const stateAfter = (samples: ListeningSample[], initialState: ListeningState = startListeningState(0)): ListeningState =>
-  samples.reduce(accumulateListening, initialState);
+function stateAfter(samples: ListeningSample[], initialState: ListeningState = startListeningState(0)): ListeningState {
+  return samples.reduce(accumulateListening, initialState);
+}
 
 describe("startListeningState", () => {
   it("starts from the accumulated maximum of previous attempts", () => {
@@ -102,14 +105,15 @@ describe("accumulateListening", () => {
 describe("toHistoryEntry", () => {
   const settings = { ...DEFAULT_SETTINGS, cooldownMs: 2 * DAY_MS, windowMs: 14 * DAY_MS };
 
-  const historyEntry = (overrides: Partial<ListenRecord> & Pick<ListenRecord, "recordedAt">): HistoryEntry =>
-    toHistoryEntry({
+  function historyEntry(overrides: Partial<ListenRecord> & Pick<ListenRecord, "recordedAt">): HistoryEntry {
+    return toHistoryEntry({
       state: { maxWatchedPercentage: 70, listenedSeconds: 30 },
       previousEntry: undefined,
       isNewListen: true,
       settings,
       ...overrides,
     });
+  }
 
   it("appends a new listen and keeps the maximum across attempts", () => {
     const entry = historyEntry({ recordedAt: 20, previousEntry: { listenTimesMs: [10], maxWatchedPercentage: 80 } });

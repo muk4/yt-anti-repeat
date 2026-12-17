@@ -2,7 +2,7 @@ const YOUTUBE_ORIGIN = "https://www.youtube.com";
 const WATCH_PATH = "/watch";
 const VIDEO_ID_PARAM = "v";
 
-export const parseVideoId = (url: string): string | undefined => {
+export function parseVideoId(url: string): string | undefined {
   let parsedUrl: URL;
 
   try {
@@ -18,4 +18,4 @@ export const parseVideoId = (url: string): string | undefined => {
   const videoId = parsedUrl.searchParams.get(VIDEO_ID_PARAM);
 
   return videoId === null || videoId.length === 0 ? undefined : videoId;
-};
+}

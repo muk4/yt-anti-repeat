@@ -1,14 +1,15 @@
 const consentRejectLabels = ["Reject all", "Odrzuć wszystko"];
 const adProbeIntervalMs = 500;
 
-export const dismissYoutubeConsent = async (page) => {
+export async function dismissYoutubeConsent(page) {
   await page.evaluate((labels) => {
     const rejectButton = [...document.querySelectorAll("button")].find((button) => labels.some((label) => button.textContent?.includes(label)));
+
     rejectButton?.click();
   }, consentRejectLabels);
-};
+}
 
-export const waitForPlayback = async (page, { timeoutMs = 30000 } = {}) => {
+export async function waitForPlayback(page, { timeoutMs = 30000 } = {}) {
   await page.waitForFunction(
     () => {
       const video = document.querySelector("video");
@@ -20,9 +21,9 @@ export const waitForPlayback = async (page, { timeoutMs = 30000 } = {}) => {
     undefined,
     { timeout: timeoutMs },
   );
-};
+}
 
-export const createAdProbe = (page, { intervalMs = adProbeIntervalMs } = {}) => {
+export function createAdProbe(page, { intervalMs = adProbeIntervalMs } = {}) {
   let isAdSeen = false;
 
   const timer = setInterval(() => {
@@ -35,4 +36,4 @@ export const createAdProbe = (page, { intervalMs = adProbeIntervalMs } = {}) => 
   }, intervalMs);
 
   return { isAdSeen: () => isAdSeen, stop: () => clearInterval(timer) };
-};
+}

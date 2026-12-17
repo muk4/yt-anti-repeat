@@ -36,21 +36,31 @@ export const DEFAULT_SETTINGS: Settings = {
   maxSkipAttempts: 3,
 };
 
-const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
 
-const isPercent = (value: unknown): value is number =>
-  isFiniteNumber(value) && value >= SETTINGS_LIMITS.thresholdPercentage.min && value <= SETTINGS_LIMITS.thresholdPercentage.max;
+function isPercent(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= SETTINGS_LIMITS.thresholdPercentage.min && value <= SETTINGS_LIMITS.thresholdPercentage.max;
+}
 
-const isNonNegativeNumber = (value: unknown): value is number => isFiniteNumber(value) && value >= SETTINGS_LIMITS.cooldownMs.min;
+function isNonNegativeNumber(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= SETTINGS_LIMITS.cooldownMs.min;
+}
 
-const isPositiveNumber = (value: unknown): value is number => isFiniteNumber(value) && value >= SETTINGS_LIMITS.windowMs.min;
+function isPositiveNumber(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= SETTINGS_LIMITS.windowMs.min;
+}
 
-const isPositiveCount = (value: unknown): value is number =>
-  isFiniteNumber(value) && Number.isInteger(value) && value >= SETTINGS_LIMITS.windowCount.min;
+function isPositiveCount(value: unknown): value is number {
+  return isFiniteNumber(value) && Number.isInteger(value) && value >= SETTINGS_LIMITS.windowCount.min;
+}
 
-const pickValid = <T>(value: unknown, isValid: (candidate: unknown) => candidate is T, defaultValue: T): T => (isValid(value) ? value : defaultValue);
+function pickValid<T>(value: unknown, isValid: (candidate: unknown) => candidate is T, defaultValue: T): T {
+  return isValid(value) ? value : defaultValue;
+}
 
-export const validateSettings = (rawSettings: unknown): Settings => {
+export function validateSettings(rawSettings: unknown): Settings {
   const fields = isRecord(rawSettings) ? rawSettings : {};
 
   return {
@@ -61,9 +71,9 @@ export const validateSettings = (rawSettings: unknown): Settings => {
     windowMs: pickValid(fields.windowMs, isPositiveNumber, DEFAULT_SETTINGS.windowMs),
     maxSkipAttempts: pickValid(fields.maxSkipAttempts, isPositiveCount, DEFAULT_SETTINGS.maxSkipAttempts),
   };
-};
+}
 
-export const parseSettingsNumber = (rawValue: string, { min, max }: NumberRange): number | undefined => {
+export function parseSettingsNumber(rawValue: string, { min, max }: NumberRange): number | undefined {
   const trimmedValue = rawValue.trim();
   const value = Number(trimmedValue);
 
@@ -72,8 +82,10 @@ export const parseSettingsNumber = (rawValue: string, { min, max }: NumberRange)
   }
 
   return value;
-};
+}
 
-export const settingsChange = <Field extends keyof Settings>(field: Field, value: Settings[Field]): Partial<Settings> => ({
-  [field]: value,
-});
+export function settingsChange<Field extends keyof Settings>(field: Field, value: Settings[Field]): Partial<Settings> {
+  return {
+    [field]: value,
+  };
+}

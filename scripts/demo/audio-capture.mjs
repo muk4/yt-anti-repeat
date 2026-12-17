@@ -4,7 +4,7 @@ const audioChunkBinding = "__demoAudioChunk";
 const recorderGlobal = "__demoAudioRecorder";
 const stopSettleMs = 300;
 
-export const startAudioCapture = async (page) => {
+export async function startAudioCapture(page) {
   const chunks = [];
 
   await page.context().exposeBinding(audioChunkBinding, (_source, hexChunk) => {
@@ -24,9 +24,11 @@ export const startAudioCapture = async (page) => {
 
       const stream = new MediaStream(video.captureStream().getAudioTracks());
       const recorder = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus" });
+
       window[globals.recorder] = recorder;
       recorder.ondataavailable = (event) => {
         const reader = new FileReader();
+
         reader.onloadend = () => {
           const bytes = new Uint8Array(reader.result);
           let hexChunk = "";
@@ -45,9 +47,9 @@ export const startAudioCapture = async (page) => {
   );
 
   return { chunks, startedAt: Date.now() };
-};
+}
 
-export const stopAudioCapture = async (page, capture, outputPath) => {
+export async function stopAudioCapture(page, capture, outputPath) {
   await page.evaluate(
     (recorderName) =>
       new Promise((resolve) => {
@@ -55,6 +57,7 @@ export const stopAudioCapture = async (page, capture, outputPath) => {
 
         if (!recorder) {
           resolve();
+
           return;
         }
 
@@ -73,4 +76,4 @@ export const stopAudioCapture = async (page, capture, outputPath) => {
   await writeFile(outputPath, Buffer.from(capture.chunks.join(""), "hex"));
 
   return outputPath;
-};
+}
