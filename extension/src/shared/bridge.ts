@@ -1,10 +1,16 @@
 import { type EntrySource, isEntrySource } from "../core/decision";
 import { isRecord } from "../core/guards";
-import type { QueueRow } from "../core/skip";
+import type { QueueRow, RelatedCandidate } from "../core/skip";
 
 const BRIDGE_NAMESPACE = "yt-anti-repeat";
 
-export type PlayerCommand = { command: "pause" } | { command: "readQueue" } | { command: "clickQueueRow"; index: number } | { command: "clickNext" };
+export type PlayerCommand =
+  | { command: "pause" }
+  | { command: "readQueue" }
+  | { command: "clickQueueRow"; index: number }
+  | { command: "clickNext" }
+  | { command: "readRelated" }
+  | { command: "clickRelated"; videoId: string };
 
 export type IsolatedToMain = PlayerCommand & { requestId: number };
 
@@ -12,7 +18,9 @@ export type CommandResult =
   | { command: "pause"; isPaused: boolean }
   | { command: "readQueue"; rows: QueueRow[] }
   | { command: "clickQueueRow"; isClicked: boolean }
-  | { command: "clickNext"; isClicked: boolean };
+  | { command: "clickNext"; isClicked: boolean }
+  | { command: "readRelated"; candidates: RelatedCandidate[] }
+  | { command: "clickRelated"; isClicked: boolean };
 
 export type WatchEntry = {
   videoId: string;
@@ -64,6 +72,20 @@ function readQueueRows(value: unknown): QueueRow[] | undefined {
   });
 }
 
+function readRelatedCandidates(value: unknown): RelatedCandidate[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+
+  return value.flatMap((candidate) => {
+    if (!isRecord(candidate) || typeof candidate.videoId !== "string") {
+      return [];
+    }
+
+    return [{ videoId: candidate.videoId }];
+  });
+}
+
 export function readIsolatedToMain(value: unknown): IsolatedToMain | undefined {
   const payload = readBridgePayload(value);
 
@@ -86,6 +108,10 @@ export function readIsolatedToMain(value: unknown): IsolatedToMain | undefined {
       return { requestId, command: "clickNext" };
     case "clickQueueRow":
       return typeof payload.index === "number" ? { requestId, command: "clickQueueRow", index: payload.index } : undefined;
+    case "readRelated":
+      return { requestId, command: "readRelated" };
+    case "clickRelated":
+      return typeof payload.videoId === "string" ? { requestId, command: "clickRelated", videoId: payload.videoId } : undefined;
     default:
       return undefined;
   }
@@ -117,6 +143,15 @@ function readCommandResult(payload: Record<string, unknown>): MainToIsolated | u
 
       return rows === undefined ? undefined : { kind: "commandResult", requestId, result: { command: "readQueue", rows } };
     }
+    case "readRelated": {
+      const candidates = readRelatedCandidates(result.candidates);
+
+      return candidates === undefined ? undefined : { kind: "commandResult", requestId, result: { command: "readRelated", candidates } };
+    }
+    case "clickRelated":
+      return typeof result.isClicked === "boolean"
+        ? { kind: "commandResult", requestId, result: { command: "clickRelated", isClicked: result.isClicked } }
+        : undefined;
     default:
       return undefined;
   }

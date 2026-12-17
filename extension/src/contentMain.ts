@@ -1,5 +1,5 @@
 import type { EntrySource } from "./core/decision";
-import type { QueueRow } from "./core/skip";
+import type { QueueRow, RelatedCandidate } from "./core/skip";
 import { type CommandResult, type IsolatedToMain, postToIsolatedWorld, readIsolatedToMain } from "./shared/bridge";
 import { parseVideoId } from "./shared/watchUrl";
 
@@ -29,6 +29,8 @@ const PLAY_BUTTON_SELECTOR = ".ytp-play-button, .ytp-large-play-button";
 const QUEUE_ROW_SELECTOR = "ytd-playlist-panel-video-renderer";
 const QUEUE_ROW_LINK_SELECTOR = "a#wc-endpoint, a[href*='v=']";
 const NEXT_BUTTON_SELECTOR = ".ytp-next-button";
+const RELATED_SIDEBAR_SELECTOR = "#related, ytd-watch-next-secondary-results-renderer";
+const RELATED_LINK_SELECTOR = "a[href*='/watch']";
 
 const startedAtDocumentStart = document.readyState === "loading";
 let clickedVideoId: string | undefined;
@@ -214,6 +216,38 @@ function readQueueRows(): QueueRow[] {
   });
 }
 
+function readRelatedLinks(): HTMLAnchorElement[] {
+  return [...document.querySelectorAll<HTMLAnchorElement>(`${RELATED_SIDEBAR_SELECTOR} ${RELATED_LINK_SELECTOR}`)];
+}
+
+function readRelatedCandidates(): RelatedCandidate[] {
+  const seenVideoIds = new Set<string>();
+
+  return readRelatedLinks().flatMap((link) => {
+    const videoId = parseVideoId(link.href);
+
+    if (videoId === undefined || seenVideoIds.has(videoId)) {
+      return [];
+    }
+
+    seenVideoIds.add(videoId);
+
+    return [{ videoId }];
+  });
+}
+
+function clickRelatedCandidate(videoId: string): boolean {
+  const link = readRelatedLinks().find((candidateLink) => parseVideoId(candidateLink.href) === videoId);
+
+  if (!link) {
+    return false;
+  }
+
+  link.click();
+
+  return true;
+}
+
 function pausePlayback(): boolean {
   const player = findPlayer();
 
@@ -276,6 +310,10 @@ function runPlayerCommand(message: IsolatedToMain): CommandResult {
       return { command: "clickQueueRow", isClicked: clickQueueRow(message.index) };
     case "clickNext":
       return { command: "clickNext", isClicked: clickNextTrack() };
+    case "readRelated":
+      return { command: "readRelated", candidates: readRelatedCandidates() };
+    case "clickRelated":
+      return { command: "clickRelated", isClicked: clickRelatedCandidate(message.videoId) };
   }
 }
 

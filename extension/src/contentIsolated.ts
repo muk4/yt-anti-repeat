@@ -3,7 +3,7 @@ import { type Decision, type EntrySource, evaluate } from "./core/decision";
 import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, skipEvent } from "./core/eventLog";
 import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./core/listening";
 import { type Settings, validateSettings } from "./core/settings";
-import { planSkipStep, type QueueRow } from "./core/skip";
+import { planSkipStep, type QueueRow, type RelatedCandidate } from "./core/skip";
 import { RECORD_SKIP_MESSAGE } from "./shared/badge";
 import { requestBans } from "./shared/bansMessages";
 import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
@@ -30,6 +30,7 @@ type TrackListening = {
 type SkipRun = {
   attemptsUsed: number;
   checkedVideoIds: Set<string>;
+  hasUsedRelatedRescue: boolean;
 };
 
 type PendingSkip = {
@@ -238,6 +239,18 @@ async function clickNextTrack(): Promise<boolean> {
   return result?.command === "clickNext" && result.isClicked;
 }
 
+async function readRelatedCandidates(): Promise<RelatedCandidate[]> {
+  const result = await sendCommand({ command: "readRelated" });
+
+  return result?.command === "readRelated" ? result.candidates : [];
+}
+
+async function clickRelatedCandidate(videoId: string): Promise<boolean> {
+  const result = await sendCommand({ command: "clickRelated", videoId });
+
+  return result?.command === "clickRelated" && result.isClicked;
+}
+
 type RuntimeMessage =
   | { kind: typeof RECORD_SKIP_MESSAGE }
   | { kind: typeof CURRENT_TRACK_MESSAGE; track: CurrentTrack }
@@ -339,6 +352,25 @@ async function jumpToQueueRow(videoId: string, row: QueueRow, run: SkipRun, sequ
   scheduleExhaustion(videoId);
 }
 
+async function jumpToRelatedCandidate(videoId: string, candidate: RelatedCandidate, run: SkipRun, sequence: number) {
+  const isClicked = await clickRelatedCandidate(candidate.videoId);
+
+  if (!isRunActive(run, sequence)) {
+    return;
+  }
+
+  if (!isClicked) {
+    finishExhausted(videoId);
+
+    return;
+  }
+
+  appendLog(skipEvent({ now: Date.now(), from: videoId, to: candidate.videoId, via: "related", attempt: run.attemptsUsed + 1 }));
+  recordSkipOnBadge();
+  blockedVideoId = undefined;
+  scheduleExhaustion(videoId);
+}
+
 async function clickNextAndWait(videoId: string, run: SkipRun, sequence: number) {
   run.attemptsUsed += 1;
   pendingSkip = { from: videoId, attempt: run.attemptsUsed };
@@ -364,7 +396,7 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
   blockedVideoId = videoId;
   await pausePlayback();
 
-  const run = skipRun ?? { attemptsUsed: 0, checkedVideoIds: new Set<string>() };
+  const run = skipRun ?? { attemptsUsed: 0, checkedVideoIds: new Set<string>(), hasUsedRelatedRescue: false };
 
   skipRun = run;
   run.checkedVideoIds.add(videoId);
@@ -381,8 +413,16 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
     return evaluateCandidate(candidateVideoId, currentSettings).action === "play";
   }
 
+  const shouldReadRelated = run.attemptsUsed >= currentSettings.maxSkipAttempts && !run.hasUsedRelatedRescue;
+  const relatedCandidates = shouldReadRelated ? await readRelatedCandidates() : [];
+
+  if (!isRunActive(run, sequence)) {
+    return;
+  }
+
   const plan = planSkipStep({
     rows,
+    relatedCandidates,
     currentVideoId: videoId,
     attemptsUsed: run.attemptsUsed,
     maxSkipAttempts: currentSettings.maxSkipAttempts,
@@ -401,6 +441,13 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
 
   if (plan.kind === "next") {
     await clickNextAndWait(videoId, run, sequence);
+
+    return;
+  }
+
+  if (plan.kind === "related") {
+    run.hasUsedRelatedRescue = true;
+    await jumpToRelatedCandidate(videoId, plan.candidate, run, sequence);
 
     return;
   }
