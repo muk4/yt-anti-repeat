@@ -39,16 +39,23 @@ let pendingStartVideoId: string | undefined;
 let pendingStartSeconds = 0;
 let entryCount = 0;
 
-const findPlayer = (): MoviePlayer | null => document.querySelector<MoviePlayer>("#movie_player");
+function findPlayer(): MoviePlayer | null {
+  return document.querySelector<MoviePlayer>("#movie_player");
+}
 
-const readVideoElement = (): HTMLVideoElement | null => document.querySelector<HTMLVideoElement>("video");
+function readVideoElement(): HTMLVideoElement | null {
+  return document.querySelector<HTMLVideoElement>("video");
+}
 
-const readPlayerVideoId = (player: MoviePlayer | null): string | undefined => player?.getVideoData?.()?.video_id;
+function readPlayerVideoId(player: MoviePlayer | null): string | undefined {
+  return player?.getVideoData?.()?.video_id;
+}
 
-const isLivePlayback = (player: MoviePlayer | null, video: HTMLVideoElement): boolean =>
-  player?.getVideoData?.()?.isLive === true || video.duration === Number.POSITIVE_INFINITY;
+function isLivePlayback(player: MoviePlayer | null, video: HTMLVideoElement): boolean {
+  return player?.getVideoData?.()?.isLive === true || video.duration === Number.POSITIVE_INFINITY;
+}
 
-const readChannelId = (player: MoviePlayer | null): string => {
+function readChannelId(player: MoviePlayer | null): string {
   const channelId = player?.getPlayerResponse?.()?.videoDetails?.channelId;
 
   if (channelId) {
@@ -56,9 +63,9 @@ const readChannelId = (player: MoviePlayer | null): string => {
   }
 
   return document.querySelector<HTMLMetaElement>('meta[itemprop="channelId"]')?.content ?? "";
-};
+}
 
-const readVideoTitle = (player: MoviePlayer | null): string => {
+function readVideoTitle(player: MoviePlayer | null): string {
   const playerTitle = player?.getVideoData?.()?.title?.trim();
 
   if (playerTitle) {
@@ -66,7 +73,7 @@ const readVideoTitle = (player: MoviePlayer | null): string => {
   }
 
   return document.title.replace(/ - YouTube$/, "").trim();
-};
+}
 
 type EntrySourceInput = {
   isClicked: boolean;
@@ -74,7 +81,7 @@ type EntrySourceInput = {
   isFirstEntry: boolean;
 };
 
-const resolveEntrySource = ({ isClicked, startSeconds, isFirstEntry }: EntrySourceInput): EntrySource => {
+function resolveEntrySource({ isClicked, startSeconds, isFirstEntry }: EntrySourceInput): EntrySource {
   if (isClicked) {
     return "click";
   }
@@ -88,9 +95,9 @@ const resolveEntrySource = ({ isClicked, startSeconds, isFirstEntry }: EntrySour
   }
 
   return startedAtDocumentStart ? "restore" : "unknown";
-};
+}
 
-const captureStartSeconds = (urlVideoId: string) => {
+function captureStartSeconds(urlVideoId: string) {
   if (pendingStartVideoId === urlVideoId) {
     return;
   }
@@ -103,9 +110,9 @@ const captureStartSeconds = (urlVideoId: string) => {
 
   pendingStartVideoId = urlVideoId;
   pendingStartSeconds = Number.isFinite(video.currentTime) ? video.currentTime : 0;
-};
+}
 
-const emitWatchEntered = () => {
+function emitWatchEntered() {
   const urlVideoId = parseVideoId(location.href);
 
   if (urlVideoId !== observedVideoId) {
@@ -151,9 +158,9 @@ const emitWatchEntered = () => {
     clickedVideoId = undefined;
     clickedAt = 0;
   }
-};
+}
 
-const handleDocumentClick = (event: MouseEvent) => {
+function handleDocumentClick(event: MouseEvent) {
   if (!event.isTrusted || !(event.target instanceof Element)) {
     return;
   }
@@ -171,9 +178,9 @@ const handleDocumentClick = (event: MouseEvent) => {
   if (videoId !== undefined && video?.paused === true && event.target.closest(PLAY_BUTTON_SELECTOR)) {
     postToIsolatedWorld({ kind: "userGesture", videoId });
   }
-};
+}
 
-const readIndexValue = (value: string | null): number | undefined => {
+function readIndexValue(value: string | null): number | undefined {
   if (value === null) {
     return undefined;
   }
@@ -181,9 +188,9 @@ const readIndexValue = (value: string | null): number | undefined => {
   const index = Number(value);
 
   return Number.isInteger(index) ? index : undefined;
-};
+}
 
-const readRowIndex = (row: HTMLElement, link: HTMLAnchorElement): number | undefined => {
+function readRowIndex(row: HTMLElement, link: HTMLAnchorElement): number | undefined {
   const attributeIndex = readIndexValue(row.getAttribute("index"));
 
   if (attributeIndex !== undefined) {
@@ -191,10 +198,10 @@ const readRowIndex = (row: HTMLElement, link: HTMLAnchorElement): number | undef
   }
 
   return readIndexValue(new URL(link.href).searchParams.get("index"));
-};
+}
 
-const readQueueRows = (): QueueRow[] =>
-  [...document.querySelectorAll<HTMLElement>(QUEUE_ROW_SELECTOR)].flatMap((row) => {
+function readQueueRows(): QueueRow[] {
+  return [...document.querySelectorAll<HTMLElement>(QUEUE_ROW_SELECTOR)].flatMap((row) => {
     const link = row.querySelector<HTMLAnchorElement>(QUEUE_ROW_LINK_SELECTOR);
     const videoId = parseVideoId(link?.href ?? "");
     const index = link === null ? undefined : readRowIndex(row, link);
@@ -205,8 +212,9 @@ const readQueueRows = (): QueueRow[] =>
 
     return [{ index, videoId }];
   });
+}
 
-const pausePlayback = (): boolean => {
+function pausePlayback(): boolean {
   const player = findPlayer();
 
   if (player?.pauseVideo) {
@@ -224,16 +232,17 @@ const pausePlayback = (): boolean => {
   video.pause();
 
   return true;
-};
+}
 
-const findQueueRowLink = (index: number): HTMLAnchorElement | undefined =>
-  [...document.querySelectorAll<HTMLAnchorElement>(`${QUEUE_ROW_SELECTOR} ${QUEUE_ROW_LINK_SELECTOR}`)].find((link) => {
+function findQueueRowLink(index: number): HTMLAnchorElement | undefined {
+  return [...document.querySelectorAll<HTMLAnchorElement>(`${QUEUE_ROW_SELECTOR} ${QUEUE_ROW_LINK_SELECTOR}`)].find((link) => {
     const row = link.closest<HTMLElement>(QUEUE_ROW_SELECTOR);
 
     return row !== null && readRowIndex(row, link) === index;
   });
+}
 
-const clickQueueRow = (index: number): boolean => {
+function clickQueueRow(index: number): boolean {
   const link = findQueueRowLink(index);
 
   if (!link) {
@@ -243,9 +252,9 @@ const clickQueueRow = (index: number): boolean => {
   link.click();
 
   return true;
-};
+}
 
-const clickNextTrack = (): boolean => {
+function clickNextTrack(): boolean {
   const nextButton = document.querySelector<HTMLElement>(NEXT_BUTTON_SELECTOR);
 
   if (!nextButton) {
@@ -255,9 +264,9 @@ const clickNextTrack = (): boolean => {
   nextButton.click();
 
   return true;
-};
+}
 
-const runPlayerCommand = (message: IsolatedToMain): CommandResult => {
+function runPlayerCommand(message: IsolatedToMain): CommandResult {
   switch (message.command) {
     case "pause":
       return { command: "pause", isPaused: pausePlayback() };
@@ -268,7 +277,7 @@ const runPlayerCommand = (message: IsolatedToMain): CommandResult => {
     case "clickNext":
       return { command: "clickNext", isClicked: clickNextTrack() };
   }
-};
+}
 
 window.addEventListener("message", (event) => {
   const message = readIsolatedToMain(event.data);
@@ -281,7 +290,7 @@ window.addEventListener("message", (event) => {
   postToIsolatedWorld({ kind: "commandResult", requestId: message.requestId, result });
 });
 
-const handleLoadedMetadata = () => {
+function handleLoadedMetadata() {
   const urlVideoId = parseVideoId(location.href);
 
   if (urlVideoId !== undefined) {
@@ -289,7 +298,7 @@ const handleLoadedMetadata = () => {
   }
 
   emitWatchEntered();
-};
+}
 
 document.addEventListener("click", handleDocumentClick, true);
 document.addEventListener("loadedmetadata", handleLoadedMetadata, true);

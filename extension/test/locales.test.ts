@@ -8,7 +8,9 @@ const locales = [
   { language: "pl", messages: polishMessages },
 ];
 
-const messageKeyFrom = (placeholder: string) => placeholder.slice("__MSG_".length, -"__".length);
+function messageKeyFrom(placeholder: string) {
+  return placeholder.slice("__MSG_".length, -"__".length);
+}
 
 describe("locale messages", () => {
   it.each(locales)("$language defines the same keys as English", ({ messages }) => {

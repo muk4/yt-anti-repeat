@@ -15,11 +15,11 @@ import {
   saveCurrentTrack,
 } from "./shared/storage";
 
-const showSkipCount = async (skipCount: number): Promise<void> => {
+async function showSkipCount(skipCount: number): Promise<void> {
   await chrome.action.setBadgeText({ text: formatBadgeText(skipCount) });
-};
+}
 
-const answerBansRequest = async (request: BansRequest): Promise<BansByTarget> => {
+async function answerBansRequest(request: BansRequest): Promise<BansByTarget> {
   if (request.kind === LOAD_BANS_MESSAGE) {
     return loadBans(Date.now());
   }
@@ -28,7 +28,7 @@ const answerBansRequest = async (request: BansRequest): Promise<BansByTarget> =>
   await appendToEventLog(banEvent(request.ban));
 
   return bansByTarget;
-};
+}
 
 chrome.runtime.onInstalled.addListener(async () => {
   await loadSettings();

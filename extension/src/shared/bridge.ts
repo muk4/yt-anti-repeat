@@ -30,25 +30,27 @@ type MainToIsolated =
 
 type BridgeEnvelope = { namespace: typeof BRIDGE_NAMESPACE; payload: unknown };
 
-const isBridgeEnvelope = (value: unknown): value is BridgeEnvelope => isRecord(value) && value.namespace === BRIDGE_NAMESPACE;
+function isBridgeEnvelope(value: unknown): value is BridgeEnvelope {
+  return isRecord(value) && value.namespace === BRIDGE_NAMESPACE;
+}
 
-const readBridgePayload = (value: unknown): Record<string, unknown> | undefined => {
+function readBridgePayload(value: unknown): Record<string, unknown> | undefined {
   if (!isBridgeEnvelope(value) || !isRecord(value.payload)) {
     return undefined;
   }
 
   return value.payload;
-};
+}
 
-export const postToMainWorld = (payload: IsolatedToMain): void => {
+export function postToMainWorld(payload: IsolatedToMain): void {
   window.postMessage({ namespace: BRIDGE_NAMESPACE, payload }, "*");
-};
+}
 
-export const postToIsolatedWorld = (payload: MainToIsolated): void => {
+export function postToIsolatedWorld(payload: MainToIsolated): void {
   window.postMessage({ namespace: BRIDGE_NAMESPACE, payload }, "*");
-};
+}
 
-const readQueueRows = (value: unknown): QueueRow[] | undefined => {
+function readQueueRows(value: unknown): QueueRow[] | undefined {
   if (!Array.isArray(value)) {
     return undefined;
   }
@@ -60,9 +62,9 @@ const readQueueRows = (value: unknown): QueueRow[] | undefined => {
 
     return [{ index: row.index, videoId: row.videoId }];
   });
-};
+}
 
-export const readIsolatedToMain = (value: unknown): IsolatedToMain | undefined => {
+export function readIsolatedToMain(value: unknown): IsolatedToMain | undefined {
   const payload = readBridgePayload(value);
 
   if (!payload) {
@@ -87,9 +89,9 @@ export const readIsolatedToMain = (value: unknown): IsolatedToMain | undefined =
     default:
       return undefined;
   }
-};
+}
 
-const readCommandResult = (payload: Record<string, unknown>): MainToIsolated | undefined => {
+function readCommandResult(payload: Record<string, unknown>): MainToIsolated | undefined {
   const requestId = payload.requestId;
   const result = payload.result;
 
@@ -118,18 +120,21 @@ const readCommandResult = (payload: Record<string, unknown>): MainToIsolated | u
     default:
       return undefined;
   }
-};
+}
 
-const isWatchEntryFields = (payload: Record<string, unknown>): payload is WatchEntry =>
-  typeof payload.videoId === "string" &&
-  typeof payload.channelId === "string" &&
-  typeof payload.title === "string" &&
-  isEntrySource(payload.source) &&
-  typeof payload.startSeconds === "number" &&
-  Number.isFinite(payload.startSeconds) &&
-  typeof payload.isLive === "boolean";
+function isWatchEntryFields(payload: Record<string, unknown>): payload is WatchEntry {
+  return (
+    typeof payload.videoId === "string" &&
+    typeof payload.channelId === "string" &&
+    typeof payload.title === "string" &&
+    isEntrySource(payload.source) &&
+    typeof payload.startSeconds === "number" &&
+    Number.isFinite(payload.startSeconds) &&
+    typeof payload.isLive === "boolean"
+  );
+}
 
-const readWatchEntered = (payload: Record<string, unknown>): MainToIsolated | undefined => {
+function readWatchEntered(payload: Record<string, unknown>): MainToIsolated | undefined {
   if (!isWatchEntryFields(payload)) {
     return undefined;
   }
@@ -143,9 +148,9 @@ const readWatchEntered = (payload: Record<string, unknown>): MainToIsolated | un
     startSeconds: payload.startSeconds,
     isLive: payload.isLive,
   };
-};
+}
 
-export const readMainToIsolated = (value: unknown): MainToIsolated | undefined => {
+export function readMainToIsolated(value: unknown): MainToIsolated | undefined {
   const payload = readBridgePayload(value);
 
   if (!payload) {
@@ -162,4 +167,4 @@ export const readMainToIsolated = (value: unknown): MainToIsolated | undefined =
     default:
       return undefined;
   }
-};
+}

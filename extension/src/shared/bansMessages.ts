@@ -8,7 +8,7 @@ export type BansRequest = { kind: typeof LOAD_BANS_MESSAGE } | { kind: typeof SA
 
 export type BansResponse = { bansByTarget: BansByTarget };
 
-export const isBansRequest = (value: unknown): value is BansRequest => {
+export function isBansRequest(value: unknown): value is BansRequest {
   if (!isRecord(value)) {
     return false;
   }
@@ -18,16 +18,22 @@ export const isBansRequest = (value: unknown): value is BansRequest => {
   }
 
   return value.kind === SAVE_BAN_MESSAGE && isBan(value.ban);
-};
+}
 
-const isBansResponse = (value: unknown): value is BansResponse => isRecord(value) && isRecord(value.bansByTarget);
+function isBansResponse(value: unknown): value is BansResponse {
+  return isRecord(value) && isRecord(value.bansByTarget);
+}
 
-const requestBansByTarget = async (request: BansRequest): Promise<BansByTarget> => {
+async function requestBansByTarget(request: BansRequest): Promise<BansByTarget> {
   const response: unknown = await chrome.runtime.sendMessage(request).catch(() => undefined);
 
   return isBansResponse(response) ? validateBans(response.bansByTarget) : {};
-};
+}
 
-export const requestBans = (): Promise<BansByTarget> => requestBansByTarget({ kind: LOAD_BANS_MESSAGE });
+export function requestBans(): Promise<BansByTarget> {
+  return requestBansByTarget({ kind: LOAD_BANS_MESSAGE });
+}
 
-export const requestBan = (ban: Ban): Promise<BansByTarget> => requestBansByTarget({ kind: SAVE_BAN_MESSAGE, ban });
+export function requestBan(ban: Ban): Promise<BansByTarget> {
+  return requestBansByTarget({ kind: SAVE_BAN_MESSAGE, ban });
+}

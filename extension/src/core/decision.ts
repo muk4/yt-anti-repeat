@@ -19,17 +19,23 @@ export type EvaluationInput = {
   now: number;
 };
 
-export const isEntrySource = (value: unknown): value is EntrySource =>
-  value === "click" || value === "autoplay" || value === "resumed" || value === "restore" || value === "unknown";
+export function isEntrySource(value: unknown): value is EntrySource {
+  return value === "click" || value === "autoplay" || value === "resumed" || value === "restore" || value === "unknown";
+}
 
-const lastListenMs = (historyEntry: HistoryEntry): number | undefined => historyEntry.listenTimesMs.at(-1);
+function lastListenMs(historyEntry: HistoryEntry): number | undefined {
+  return historyEntry.listenTimesMs.at(-1);
+}
 
-const countListensInWindow = (historyEntry: HistoryEntry, now: number, windowMs: number): number =>
-  historyEntry.listenTimesMs.filter((listenTimeMs) => now - listenTimeMs <= windowMs).length;
+function countListensInWindow(historyEntry: HistoryEntry, now: number, windowMs: number): number {
+  return historyEntry.listenTimesMs.filter((listenTimeMs) => now - listenTimeMs <= windowMs).length;
+}
 
-const hasHeardEnough = (historyEntry: HistoryEntry, thresholdPercentage: number): boolean => historyEntry.maxWatchedPercentage >= thresholdPercentage;
+function hasHeardEnough(historyEntry: HistoryEntry, thresholdPercentage: number): boolean {
+  return historyEntry.maxWatchedPercentage >= thresholdPercentage;
+}
 
-export const evaluate = ({ source, isLive, videoId, channelId, historyEntry, bansByTarget, settings, now }: EvaluationInput): Decision => {
+export function evaluate({ source, isLive, videoId, channelId, historyEntry, bansByTarget, settings, now }: EvaluationInput): Decision {
   const ban = findActiveBan({ bansByTarget, videoId, channelId, now });
 
   if (ban !== undefined) {
@@ -63,4 +69,4 @@ export const evaluate = ({ source, isLive, videoId, channelId, historyEntry, ban
   }
 
   return { action: "play", reason: "fresh" };
-};
+}

@@ -9,7 +9,9 @@ const queueRows: QueueRow[] = [
   { index: 4, videoId: "laterTrack" },
 ];
 
-const isAllowed = (videoId: string) => videoId !== "blockedTrack";
+function isAllowed(videoId: string) {
+  return videoId !== "blockedTrack";
+}
 
 describe("firstAllowedQueueRow", () => {
   it("returns the first allowed row after the current one", () => {

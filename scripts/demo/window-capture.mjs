@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const captureScriptPath = fileURLToPath(new URL("./capture-window.ps1", import.meta.url));
 const captureStartTimeoutMs = 10000;
 
-const waitForFirstFrame = async (outputDir) => {
+async function waitForFirstFrame(outputDir) {
   const deadline = Date.now() + captureStartTimeoutMs;
 
   while (Date.now() < deadline) {
@@ -20,15 +20,15 @@ const waitForFirstFrame = async (outputDir) => {
   }
 
   throw new Error("Window capture did not start");
-};
+}
 
-const readTimestampLine = (line) => {
+function readTimestampLine(line) {
   const [index, at] = line.trim().split(/\s+/);
 
   return { at: Number(at), index };
-};
+}
 
-const buildTimeline = (outputDir, frames) => {
+function buildTimeline(outputDir, frames) {
   const output = ["ffconcat version 1.0"];
 
   for (const [position, frame] of frames.entries()) {
@@ -39,9 +39,9 @@ const buildTimeline = (outputDir, frames) => {
   }
 
   return output;
-};
+}
 
-export const startWindowCapture = async ({ outputDir, framesPerSecond = 30, processName = "brave" }) => {
+export async function startWindowCapture({ outputDir, framesPerSecond = 30, processName = "brave" }) {
   if (process.platform !== "win32") {
     throw new Error("Window capture needs Windows and PrintWindow");
   }
@@ -70,14 +70,14 @@ export const startWindowCapture = async ({ outputDir, framesPerSecond = 30, proc
   await waitForFirstFrame(outputDir);
 
   return { captureProcess, startedAt: Date.now() };
-};
+}
 
-export const stopWindowCapture = async ({ captureProcess }, outputDir) => {
+export async function stopWindowCapture({ captureProcess }, outputDir) {
   await writeFile(join(outputDir, "stop"), "", "utf8");
   await new Promise((resolve) => captureProcess.once("exit", resolve));
-};
+}
 
-export const writeFrameTimeline = async (outputDir) => {
+export async function writeFrameTimeline(outputDir) {
   const timestamps = await readFile(join(outputDir, "timestamps.txt"), "utf8");
   const frames = timestamps
     .split(/\r?\n/)
@@ -87,4 +87,4 @@ export const writeFrameTimeline = async (outputDir) => {
   await writeFile(timelinePath, `${buildTimeline(outputDir, frames).join("\n")}\n`, "utf8");
 
   return timelinePath;
-};
+}

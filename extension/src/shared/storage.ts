@@ -12,7 +12,7 @@ const LISTENING_HISTORY_KEY = "listeningHistory";
 const EVENT_LOG_KEY = "eventLog";
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 
-export const createWriteQueue = () => {
+export function createWriteQueue() {
   let writer: Promise<void> = Promise.resolve();
 
   return (write: () => Promise<void>): Promise<void> => {
@@ -20,13 +20,13 @@ export const createWriteQueue = () => {
 
     return writer;
   };
-};
+}
 
 const enqueueBansWrite = createWriteQueue();
 const enqueueHistoryWrite = createWriteQueue();
 const enqueueEventLogWrite = createWriteQueue();
 
-export const loadSettings = async (): Promise<Settings> => {
+export async function loadSettings(): Promise<Settings> {
   const storedValues = await chrome.storage.local.get(SETTINGS_KEY);
   const storedSettings = storedValues[SETTINGS_KEY];
   const settings = validateSettings(storedSettings);
@@ -36,29 +36,29 @@ export const loadSettings = async (): Promise<Settings> => {
   }
 
   return settings;
-};
+}
 
-export const saveSettings = async (settings: Settings): Promise<Settings> => {
+export async function saveSettings(settings: Settings): Promise<Settings> {
   const validatedSettings = validateSettings(settings);
   await chrome.storage.local.set({ [SETTINGS_KEY]: validatedSettings });
 
   return validatedSettings;
-};
+}
 
-export const loadListeningHistory = async (): Promise<ListeningHistory> => {
+export async function loadListeningHistory(): Promise<ListeningHistory> {
   const storedValues = await chrome.storage.local.get(LISTENING_HISTORY_KEY);
   const storedHistory: unknown = storedValues[LISTENING_HISTORY_KEY];
 
   return validateListeningHistory(storedHistory);
-};
+}
 
-export const saveListeningHistory = (history: ListeningHistory): void => {
+export function saveListeningHistory(history: ListeningHistory): void {
   enqueueHistoryWrite(async () => {
     await chrome.storage.local.set({ [LISTENING_HISTORY_KEY]: history });
   });
-};
+}
 
-export const loadBans = async (now: number): Promise<BansByTarget> => {
+export async function loadBans(now: number): Promise<BansByTarget> {
   const storedValues = await chrome.storage.local.get(BANS_KEY);
   const storedBans = validateBans(storedValues[BANS_KEY]);
   const activeBans = pruneExpiredBans(storedBans, now);
@@ -78,9 +78,9 @@ export const loadBans = async (now: number): Promise<BansByTarget> => {
   });
 
   return activeBans;
-};
+}
 
-export const saveBan = async (ban: Ban): Promise<BansByTarget> => {
+export async function saveBan(ban: Ban): Promise<BansByTarget> {
   let nextBans: BansByTarget = {};
 
   await enqueueBansWrite(async () => {
@@ -91,52 +91,55 @@ export const saveBan = async (ban: Ban): Promise<BansByTarget> => {
   });
 
   return nextBans;
-};
+}
 
-const loadEventLog = async (): Promise<LogEvent[]> => {
+async function loadEventLog(): Promise<LogEvent[]> {
   const storedValues = await chrome.storage.local.get(EVENT_LOG_KEY);
   const storedLog: unknown = storedValues[EVENT_LOG_KEY];
 
   return Array.isArray(storedLog) ? storedLog.filter(isLogEvent) : [];
-};
+}
 
-export const appendToEventLog = (event: LogEvent): Promise<void> =>
-  enqueueEventLogWrite(async () => {
+export function appendToEventLog(event: LogEvent): Promise<void> {
+  return enqueueEventLogWrite(async () => {
     const eventLog = appendEvent(await loadEventLog(), event);
     await chrome.storage.local.set({ [EVENT_LOG_KEY]: eventLog });
   });
+}
 
-export const loadCurrentTrack = async (): Promise<CurrentTrack | undefined> => {
+export async function loadCurrentTrack(): Promise<CurrentTrack | undefined> {
   const storedValues = await chrome.storage.session.get(CURRENT_TRACK_KEY);
   const storedTrack: unknown = storedValues[CURRENT_TRACK_KEY];
 
   return isCurrentTrack(storedTrack) ? storedTrack : undefined;
-};
+}
 
-export const saveCurrentTrack = async (track: CurrentTrack): Promise<void> => {
+export async function saveCurrentTrack(track: CurrentTrack): Promise<void> {
   await chrome.storage.session.set({ [CURRENT_TRACK_KEY]: track });
-};
+}
 
-export const clearCurrentTrack = async (): Promise<void> => {
+export async function clearCurrentTrack(): Promise<void> {
   await chrome.storage.session.remove(CURRENT_TRACK_KEY);
-};
+}
 
-const isSkipCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+function isSkipCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
 
-export const loadSessionSkipCount = async (): Promise<number> => {
+export async function loadSessionSkipCount(): Promise<number> {
   const storedValues = await chrome.storage.session.get(SESSION_SKIP_COUNT_KEY);
   const storedSkipCount: unknown = storedValues[SESSION_SKIP_COUNT_KEY];
 
   return isSkipCount(storedSkipCount) ? storedSkipCount : 0;
-};
+}
 
-export const recordSessionSkip = async (): Promise<number> => {
+export async function recordSessionSkip(): Promise<number> {
   const skipCount = (await loadSessionSkipCount()) + 1;
   await chrome.storage.session.set({ [SESSION_SKIP_COUNT_KEY]: skipCount });
 
   return skipCount;
-};
+}
 
-export const resetSessionSkipCount = async (): Promise<void> => {
+export async function resetSessionSkipCount(): Promise<void> {
   await chrome.storage.session.remove(SESSION_SKIP_COUNT_KEY);
-};
+}

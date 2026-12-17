@@ -13,7 +13,7 @@ export type SkipPlanInput = {
   isAllowed: (videoId: string) => boolean;
 };
 
-export const firstAllowedQueueRow = (rows: QueueRow[], currentVideoId: string, isAllowed: (videoId: string) => boolean): QueueRow | undefined => {
+export function firstAllowedQueueRow(rows: QueueRow[], currentVideoId: string, isAllowed: (videoId: string) => boolean): QueueRow | undefined {
   const currentRow = rows.find((row) => row.videoId === currentVideoId);
 
   if (currentRow === undefined) {
@@ -21,9 +21,9 @@ export const firstAllowedQueueRow = (rows: QueueRow[], currentVideoId: string, i
   }
 
   return rows.find((row) => row.index > currentRow.index && row.videoId !== currentVideoId && isAllowed(row.videoId));
-};
+}
 
-export const planSkipStep = ({ rows, currentVideoId, attemptsUsed, maxSkipAttempts, isAllowed }: SkipPlanInput): SkipPlan => {
+export function planSkipStep({ rows, currentVideoId, attemptsUsed, maxSkipAttempts, isAllowed }: SkipPlanInput): SkipPlan {
   const allowedRow = firstAllowedQueueRow(rows, currentVideoId, isAllowed);
 
   if (allowedRow !== undefined) {
@@ -35,4 +35,4 @@ export const planSkipStep = ({ rows, currentVideoId, attemptsUsed, maxSkipAttemp
   }
 
   return { kind: "exhausted" };
-};
+}

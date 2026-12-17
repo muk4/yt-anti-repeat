@@ -19,16 +19,23 @@ const HOURS_PER_UNIT: Record<DurationUnit, number> = {
   mo: MONTH_HOURS,
 };
 
-const unitMilliseconds = (unit: DurationUnit): number => HOURS_PER_UNIT[unit] * HOUR_MS;
+function unitMilliseconds(unit: DurationUnit): number {
+  return HOURS_PER_UNIT[unit] * HOUR_MS;
+}
 
-const isWholeUnit = (milliseconds: number, unit: DurationUnit): boolean =>
-  milliseconds >= unitMilliseconds(unit) && milliseconds % unitMilliseconds(unit) === 0;
+function isWholeUnit(milliseconds: number, unit: DurationUnit): boolean {
+  return milliseconds >= unitMilliseconds(unit) && milliseconds % unitMilliseconds(unit) === 0;
+}
 
-export const isDurationUnit = (value: unknown): value is DurationUnit => value === "h" || value === "d" || value === "w" || value === "mo";
+export function isDurationUnit(value: unknown): value is DurationUnit {
+  return value === "h" || value === "d" || value === "w" || value === "mo";
+}
 
-export const toMilliseconds = ({ amount, unit }: Duration): number => amount * unitMilliseconds(unit);
+export function toMilliseconds({ amount, unit }: Duration): number {
+  return amount * unitMilliseconds(unit);
+}
 
-export const fromMilliseconds = (milliseconds: number): Duration => {
+export function fromMilliseconds(milliseconds: number): Duration {
   const unit = [...DURATION_UNITS].reverse().find((candidate) => isWholeUnit(milliseconds, candidate));
 
   if (unit === undefined) {
@@ -36,4 +43,4 @@ export const fromMilliseconds = (milliseconds: number): Duration => {
   }
 
   return { amount: milliseconds / unitMilliseconds(unit), unit };
-};
+}

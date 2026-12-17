@@ -18,6 +18,14 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "nursery": {
+        "useConsistentFunctionStyle": {
+          "level": "error",
+          "options": {
+            "style": "declaration"
+          }
+        }
+      },
       "style": {
         "noNonNullAssertion": "off",
         "useBlockStatements": {
