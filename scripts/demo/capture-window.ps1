@@ -96,6 +96,7 @@ $clock = [System.Diagnostics.Stopwatch]::StartNew()
 $index = 0
 
 Set-Content -Path (Join-Path $OutDir "rect.txt") -Value ("{0} {1} {2} {3}" -f $global:captureRect.Left, $global:captureRect.Top, $width, $height) -NoNewline
+Set-Content -Path (Join-Path $OutDir "started.txt") -Value ("{0}" -f [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -NoNewline
 Set-Content -Path $timestamps -Value "" -NoNewline
 
 if (Test-Path $stopFile) {

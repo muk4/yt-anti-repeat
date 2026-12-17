@@ -51,7 +51,8 @@ Probe `#movie_player.ad-showing` during the whole recording with `createAdProbe`
 - Discover the playlist once on a throwaway page, seed bans for every queued track through the extension service worker (`chrome.storage.local.set`), clear `eventLog`, `listeningHistory` and `chrome.storage.session`, then reload the target page. Keep at least one related candidate outside the banned playlist for the rescue jump; a playlist whose related sidebar is covered by its own queue exercises the exhausted branch instead.
 - Set `maxSkipAttempts: 1` for the rescue demo: one `next` click reaches the rescue, keeps the video short, and avoids a race where a rapid second `next` click during navigation is ignored and the navigation timeout logs exhaustion.
 - Do not choose a related candidate by video id from an earlier page; the related sidebar changes with navigation. Let the extension pick the first allowed related candidate and read `relatedEvent` from the event log.
-- Start `startAudioCapture` once the allowed track is actually playing, record `audio.startedAt - capture.startedAt`, and place the audio with `-itsoffset` or `adelay` in ffmpeg, padding the earlier blocked phase with silence. There is no need to capture audio across the blocked SPA navigations.
+- Start `startAudioCapture` as soon as the allowed track's play decision is logged, before its picture starts playing, and record `audio.startedAt - capture.startedAt` using the exact capture start from `started.txt`. Trim the first few hundred milliseconds of audio and shift `-itsoffset` by the same amount if needed so sound starts only after the first playing frame is visible; verify the onset with `silencedetect` against the extracted frame timestamp. Do not capture audio across the blocked SPA navigations.
+- Label the muted slow replay as muted in its caption; otherwise viewers read the silence as broken audio.
 - Poll `chrome.storage.local` and `chrome.storage.session` through the extension service worker (`worker.evaluate`) instead of opening the popup or switching tabs; the controlled page must stay in front for the window capture.
 
 ## Editing
@@ -62,7 +63,7 @@ Probe `#movie_player.ad-showing` during the whole recording with `createAdProbe`
 - Keep captions short and in English. Label loading, scrub, return, skip and the allowed track.
 - Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills. A `MediaRecorder` WebM carries no duration metadata, so read the length from the offsets, not from the container.
 - Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence. The captured 1600x1000 window crops with `crop=1600:900:0:0,fps=30`; put caption text in files and use `textfile=` in `drawtext` to avoid filter quoting issues.
-- `frames.txt` is relative to its own directory and goes straight into `ffmpeg -f concat -safe 0 -i <capture>/frames.txt`.
+- `frames.txt` is relative to its own directory and goes straight into `ffmpeg -f concat -safe 0 -i <capture>/frames.txt`. `started.txt` carries the capture start in Unix milliseconds on the same clock as `timestamps.txt`; use it as zero when aligning audio and phases.
 
 ## Publishing
 

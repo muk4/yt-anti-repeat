@@ -69,8 +69,9 @@ export async function startWindowCapture({ outputDir, framesPerSecond = 30, proc
   );
 
   await waitForFirstFrame(outputDir);
+  const startedAt = Number(await readFile(join(outputDir, "started.txt"), "utf8"));
 
-  return { captureProcess, startedAt: Date.now() };
+  return { captureProcess, startedAt };
 }
 
 export async function stopWindowCapture({ captureProcess }, outputDir) {
