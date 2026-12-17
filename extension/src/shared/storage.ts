@@ -22,6 +22,7 @@ export const createWriteQueue = () => {
   };
 };
 
+const enqueueBansWrite = createWriteQueue();
 const enqueueHistoryWrite = createWriteQueue();
 const enqueueEventLogWrite = createWriteQueue();
 
@@ -62,17 +63,32 @@ export const loadBans = async (now: number): Promise<BansByTarget> => {
   const storedBans = validateBans(storedValues[BANS_KEY]);
   const activeBans = pruneExpiredBans(storedBans, now);
 
-  if (Object.keys(activeBans).length !== Object.keys(storedBans).length) {
-    await chrome.storage.local.set({ [BANS_KEY]: activeBans });
+  if (Object.keys(activeBans).length === Object.keys(storedBans).length) {
+    return activeBans;
   }
+
+  await enqueueBansWrite(async () => {
+    const freshValues = await chrome.storage.local.get(BANS_KEY);
+    const freshBans = validateBans(freshValues[BANS_KEY]);
+    const prunedBans = pruneExpiredBans(freshBans, now);
+
+    if (Object.keys(prunedBans).length !== Object.keys(freshBans).length) {
+      await chrome.storage.local.set({ [BANS_KEY]: prunedBans });
+    }
+  });
 
   return activeBans;
 };
 
 export const saveBan = async (ban: Ban): Promise<BansByTarget> => {
-  const bansByTarget = await loadBans(ban.createdAt);
-  const nextBans = { ...bansByTarget, [ban.target]: ban };
-  await chrome.storage.local.set({ [BANS_KEY]: nextBans });
+  let nextBans: BansByTarget = {};
+
+  await enqueueBansWrite(async () => {
+    const storedValues = await chrome.storage.local.get(BANS_KEY);
+    const activeBans = pruneExpiredBans(validateBans(storedValues[BANS_KEY]), ban.createdAt);
+    nextBans = { ...activeBans, [ban.target]: ban };
+    await chrome.storage.local.set({ [BANS_KEY]: nextBans });
+  });
 
   return nextBans;
 };

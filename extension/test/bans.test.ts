@@ -56,11 +56,11 @@ describe("isBanActive", () => {
   const ban = createBan({ scope: "track", target: "videoA", createdAt: 1000 });
 
   it.each([
-    ["no ban", undefined, 1500, false],
-    ["a millisecond before expiry", ban, ban.expiresAt - 1, true],
-    ["the expiry moment itself", ban, ban.expiresAt, false],
-    ["after expiry", ban, ban.expiresAt + 1, false],
-  ] as const)("handles %s", (_label, candidate, now, expected) => {
+    { label: "no ban", candidate: undefined, now: 1500, expected: false },
+    { label: "a millisecond before expiry", candidate: ban, now: ban.expiresAt - 1, expected: true },
+    { label: "the expiry moment itself", candidate: ban, now: ban.expiresAt, expected: false },
+    { label: "after expiry", candidate: ban, now: ban.expiresAt + 1, expected: false },
+  ])("handles $label", ({ candidate, now, expected }) => {
     expect(isBanActive(candidate, now)).toBe(expected);
   });
 });
@@ -136,10 +136,10 @@ describe("validateBans", () => {
   });
 
   it.each([
-    ["null", null],
-    ["an array", []],
-    ["a string", "bans"],
-  ])("falls back to an empty map for %s", (_label, value) => {
+    { label: "null", value: null },
+    { label: "an array", value: [] },
+    { label: "a string", value: "bans" },
+  ])("falls back to an empty map for $label", ({ value }) => {
     expect(validateBans(value)).toEqual({});
   });
 });

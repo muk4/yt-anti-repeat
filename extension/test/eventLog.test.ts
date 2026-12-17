@@ -69,7 +69,7 @@ describe("log event builders", () => {
   it.each(["track", "channel"] as const)("builds a %s ban entry with its expiry", (scope) => {
     const ban = createBan({ scope, target: "targetA", createdAt: 6000 });
 
-    expect(banEvent({ now: 6000, ban })).toEqual({
+    expect(banEvent(ban)).toEqual({
       t: 6000,
       type: "ban",
       scope,

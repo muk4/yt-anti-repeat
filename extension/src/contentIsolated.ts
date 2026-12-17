@@ -1,13 +1,14 @@
-import { type BansByTarget, validateBans } from "./core/bans";
+import { type BansByTarget, findActiveBan, validateBans } from "./core/bans";
 import { type Decision, type EntrySource, evaluate } from "./core/decision";
 import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, skipEvent } from "./core/eventLog";
 import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./core/listening";
 import { type Settings, validateSettings } from "./core/settings";
 import { planSkipStep, type QueueRow } from "./core/skip";
 import { RECORD_SKIP_MESSAGE } from "./shared/badge";
+import { requestBans } from "./shared/bansMessages";
 import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
 import { CLEAR_CURRENT_TRACK_MESSAGE, CURRENT_TRACK_MESSAGE, type CurrentTrack } from "./shared/currentTrack";
-import { appendToEventLog, BANS_KEY, loadBans, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
+import { appendToEventLog, BANS_KEY, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
 
 const MEASUREMENT_INTERVAL_MS = 1000;
 const HISTORY_FLUSH_INTERVAL_MS = 5000;
@@ -58,7 +59,7 @@ const isRunActive = (run: SkipRun, sequence: number): boolean => sequence === en
 const loadState = (): Promise<void> => {
   stateLoader ??= (async () => {
     settings = await loadSettings();
-    bansByTarget = await loadBans(Date.now());
+    bansByTarget = await requestBans();
     historyByVideoId = await loadListeningHistory();
   })();
 
@@ -232,7 +233,12 @@ const clickNextTrack = async (): Promise<boolean> => {
   return result?.command === "clickNext" && result.isClicked;
 };
 
-const sendRuntimeMessage = (message: unknown): void => {
+type RuntimeMessage =
+  | { kind: typeof RECORD_SKIP_MESSAGE }
+  | { kind: typeof CURRENT_TRACK_MESSAGE; track: CurrentTrack }
+  | { kind: typeof CLEAR_CURRENT_TRACK_MESSAGE };
+
+const sendRuntimeMessage = (message: RuntimeMessage): void => {
   chrome.runtime.sendMessage(message).catch(() => undefined);
 };
 
@@ -283,11 +289,20 @@ const logPendingSkip = (now: number, videoId: string) => {
   pendingSkip = undefined;
 };
 
-const evaluateTrack = (source: EntrySource, videoId: string, channelId: string, isLive: boolean, currentSettings: Settings, now: number): Decision =>
+type TrackEvaluation = {
+  source: EntrySource;
+  videoId: string;
+  channelId: string;
+  isLive: boolean;
+  settings: Settings;
+  now: number;
+};
+
+const evaluateTrack = ({ source, videoId, channelId, isLive, settings: currentSettings, now }: TrackEvaluation): Decision =>
   evaluate({ source, isLive, videoId, channelId, historyEntry: historyByVideoId[videoId], bansByTarget, settings: currentSettings, now });
 
 const evaluateCandidate = (videoId: string, currentSettings: Settings): Decision =>
-  evaluateTrack("unknown", videoId, "", false, currentSettings, Date.now());
+  evaluateTrack({ source: "unknown", videoId, channelId: "", isLive: false, settings: currentSettings, now: Date.now() });
 
 const jumpToQueueRow = async (videoId: string, row: QueueRow, run: SkipRun, sequence: number) => {
   const isClicked = await clickQueueRow(row.index);
@@ -394,7 +409,14 @@ const handleWatchEntry = async (entry: WatchEntry) => {
   logPendingSkip(now, entry.videoId);
   appendLog(attemptEvent({ now, videoId: entry.videoId, source: entry.source }));
 
-  const decision = evaluateTrack(entry.source, entry.videoId, entry.channelId, entry.isLive, currentSettings, now);
+  const decision = evaluateTrack({
+    source: entry.source,
+    videoId: entry.videoId,
+    channelId: entry.channelId,
+    isLive: entry.isLive,
+    settings: currentSettings,
+    now,
+  });
   appendLog(decisionEvent({ now, videoId: entry.videoId, decision }));
 
   if (decision.action === "play") {
@@ -418,7 +440,8 @@ const handleUserGesture = async (videoId: string) => {
 
   const now = Date.now();
   const channelId = currentTrack?.videoId === videoId ? currentTrack.channelId : "";
-  const decision = evaluateTrack("click", videoId, channelId, false, currentSettings, now);
+  const decision = evaluateTrack({ source: "click", videoId, channelId, isLive: false, settings: currentSettings, now });
+
   appendLog(decisionEvent({ now, videoId, decision }));
 
   if (decision.action === "skip") {
@@ -434,26 +457,24 @@ const handleUserGesture = async (videoId: string) => {
   startTrackListening(videoId, now);
 };
 
-const skipTrackBannedInPopup = async () => {
+const skipCurrentTrackWhenBanned = async () => {
   await loadState();
 
   const currentSettings = settings;
   const track = currentTrack;
-
-  if (!currentSettings?.enabled || !track || blockedVideoId === track.videoId) {
-    return;
-  }
-
   const now = Date.now();
-  const decision = evaluateTrack("autoplay", track.videoId, track.channelId, false, currentSettings, now);
+  const ban = track === undefined ? undefined : findActiveBan({ bansByTarget, videoId: track.videoId, channelId: track.channelId, now });
 
-  if (decision.action === "play") {
+  if (!currentSettings?.enabled || !track || ban === undefined || trackListening?.videoId !== track.videoId) {
     return;
   }
 
+  const reason = ban.scope === "track" ? "ban-track" : "ban-channel";
   entrySequence += 1;
   const sequence = entrySequence;
-  appendLog(decisionEvent({ now, videoId: track.videoId, decision }));
+
+  clearNavigationTimer();
+  appendLog(decisionEvent({ now, videoId: track.videoId, decision: { action: "skip", reason } }));
   stopTrackListening(now);
   void startSkip(track.videoId, sequence, currentSettings);
 };
@@ -513,7 +534,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
   if (bansChange) {
     bansByTarget = validateBans(bansChange.newValue);
-    void skipTrackBannedInPopup();
+    void skipCurrentTrackWhenBanned();
   }
 });
 

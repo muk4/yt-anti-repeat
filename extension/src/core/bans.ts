@@ -11,13 +11,13 @@ export type Ban = {
 
 export type BansByTarget = Record<string, Ban>;
 
-export type NewBan = {
+type NewBan = {
   scope: BanScope;
   target: string;
   createdAt: number;
 };
 
-export type BanLookup = {
+type BanLookup = {
   bansByTarget: BansByTarget;
   videoId: string;
   channelId: string;
@@ -85,19 +85,17 @@ export const pruneExpiredBans = (bansByTarget: BansByTarget, now: number): BansB
 
 const isBanScope = (value: unknown): value is BanScope => value === "track" || value === "channel";
 
-const readBan = (target: string, value: unknown): Ban | undefined => {
+export const isBan = (value: unknown): value is Ban => {
   if (!isRecord(value)) {
-    return undefined;
+    return false;
   }
 
-  const { scope, createdAt, expiresAt } = value;
+  const { scope, target, createdAt, expiresAt } = value;
 
-  if (!isBanScope(scope) || value.target !== target || !isFiniteNumber(createdAt) || !isFiniteNumber(expiresAt)) {
-    return undefined;
-  }
-
-  return { scope, target, createdAt, expiresAt };
+  return isBanScope(scope) && typeof target === "string" && target !== "" && isFiniteNumber(createdAt) && isFiniteNumber(expiresAt);
 };
+
+const readBan = (target: string, value: unknown): Ban | undefined => (isBan(value) && value.target === target ? value : undefined);
 
 export const validateBans = (value: unknown): BansByTarget => {
   if (!isRecord(value)) {

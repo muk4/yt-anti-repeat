@@ -1,4 +1,4 @@
-import type { Ban } from "./bans";
+import type { Ban, BanScope } from "./bans";
 import type { Decision, DecisionReason, EntrySource } from "./decision";
 import { isRecord } from "./guards";
 import type { Settings } from "./settings";
@@ -11,14 +11,13 @@ export type LogEvent =
   | { t: number; type: "progress"; videoId: string; listenedSeconds: number; maxWatchedPercentage: number }
   | { t: number; type: "skip"; from: string; to: string; via: SkipVia; attempt: number }
   | { t: number; type: "exhausted"; videoId: string; candidatesChecked: number }
-  | { t: number; type: "ban"; scope: "track" | "channel"; target: string; expiresAt: number }
+  | { t: number; type: "ban"; scope: BanScope; target: string; expiresAt: number }
   | { t: number; type: "settings"; changed: Partial<Settings> }
   | { t: number; type: "history-cleared" };
 
 type AttemptRecord = { now: number; videoId: string; source: EntrySource };
 type DecisionRecord = { now: number; videoId: string; decision: Decision };
 type ProgressRecord = { now: number; videoId: string; listenedSeconds: number; maxWatchedPercentage: number };
-type BanRecord = { now: number; ban: Ban };
 type SkipRecord = { now: number; from: string; to: string; via: SkipVia; attempt: number };
 type ExhaustedRecord = { now: number; videoId: string; candidatesChecked: number };
 type SettingsRecord = { now: number; changed: Partial<Settings> };
@@ -50,8 +49,8 @@ export const exhaustedEvent = ({ now, videoId, candidatesChecked }: ExhaustedRec
   candidatesChecked,
 });
 
-export const banEvent = ({ now, ban }: BanRecord): LogEvent => ({
-  t: now,
+export const banEvent = (ban: Ban): LogEvent => ({
+  t: ban.createdAt,
   type: "ban",
   scope: ban.scope,
   target: ban.target,

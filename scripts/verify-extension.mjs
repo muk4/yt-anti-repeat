@@ -321,32 +321,44 @@ const readBadgeText = (page) => page.evaluate(() => chrome.action.getBadgeText({
 
 const readStoredSkipCount = (page) => page.evaluate(async (key) => (await chrome.storage.session.get(key))[key] ?? 0, SESSION_SKIP_COUNT_KEY);
 
-const openPopupWithTrack = async (page) => {
+const openPopupWithTrack = async (page, track) => {
   await page.evaluate(
-    async ({ key, track }) => {
-      await chrome.storage.session.set({ [key]: track });
+    async ({ key, currentTrack }) => {
+      await chrome.storage.session.set({ [key]: currentTrack });
     },
-    { key: CURRENT_TRACK_KEY, track: { videoId: "videoA", channelId: "channelA", title: "Test track" } },
+    { key: CURRENT_TRACK_KEY, currentTrack: track },
   );
   await page.reload();
   await page.waitForFunction(() => document.querySelector("#settings-fields")?.disabled === false);
-  await page.waitForFunction(() => document.querySelector("#current-track-title")?.textContent === "Test track");
+  await page.waitForFunction((title) => document.querySelector("#current-track-title")?.textContent === title, track.title);
 };
+
+const waitForBan = (page, target) =>
+  page.waitForFunction(async ({ key, banTarget }) => Boolean((await chrome.storage.local.get(key))[key]?.[banTarget]), {
+    key: BANS_KEY,
+    banTarget: target,
+  });
+
+const waitForBanEvent = (page, target) =>
+  page.waitForFunction(
+    async ({ key, banTarget }) => {
+      const log = (await chrome.storage.local.get(key))[key];
+
+      return Array.isArray(log) && log.at(-1)?.type === "ban" && log.at(-1)?.target === banTarget;
+    },
+    { key: EVENT_LOG_KEY, banTarget: target },
+  );
 
 const assertBanFlow = async (page) => {
   assert.equal(await page.locator("#ban-track-button").isDisabled(), true, "Ban buttons must wait for a playing track");
 
-  await openPopupWithTrack(page);
+  await openPopupWithTrack(page, { videoId: "videoA", channelId: "channelA", title: "Test track" });
   assert.equal(await page.locator("#ban-track-button").isDisabled(), false, "A playing track can be banned");
   assert.equal(await page.locator("#ban-channel-button").isDisabled(), false, "The channel of a playing track can be banned");
 
   await page.locator("#ban-track-button").click();
-  await page.waitForFunction(async (key) => Boolean((await chrome.storage.local.get(key))[key]?.videoA), BANS_KEY);
-  await page.waitForFunction(async (key) => {
-    const log = (await chrome.storage.local.get(key))[key];
-
-    return Array.isArray(log) && log.at(-1)?.type === "ban";
-  }, EVENT_LOG_KEY);
+  await waitForBan(page, "videoA");
+  await waitForBanEvent(page, "videoA");
 
   const stored = await page.evaluate(async (keys) => chrome.storage.local.get(keys), [BANS_KEY, EVENT_LOG_KEY]);
   const ban = stored[BANS_KEY].videoA;
@@ -363,6 +375,19 @@ const assertBanFlow = async (page) => {
   });
   assert.equal(await page.locator("#ban-track-button").isDisabled(), true, "The banned track button must be disabled");
   assert.notEqual(await page.locator("#ban-status").textContent(), "", "The popup must show when the ban expires");
+
+  await openPopupWithTrack(page, { videoId: "videoB", channelId: "channelB", title: "Test channel" });
+  await page.locator("#ban-channel-button").click();
+  await waitForBan(page, "channelB");
+  await waitForBanEvent(page, "channelB");
+
+  const channelBans = await page.evaluate(async (key) => chrome.storage.local.get(key), BANS_KEY);
+
+  assert.equal(channelBans[BANS_KEY].channelB.scope, "channel", "The channel ban must be scoped to the channel");
+  assert.equal(channelBans[BANS_KEY].channelB.target, "channelB", "The channel ban must target the channel id");
+  assert.equal(await page.locator("#ban-channel-button").isDisabled(), true, "The banned channel button must be disabled");
+  assert.equal(await page.locator("#ban-track-button").isDisabled(), true, "A channel ban covers the track button");
+  assert.notEqual(await page.locator("#ban-status").textContent(), "", "The popup must show the channel ban expiry");
 };
 
 const assertBadgeShowsSkips = async (page) => {

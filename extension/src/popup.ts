@@ -1,10 +1,11 @@
 import { activeBanForTarget, type Ban, type BanScope, type BansByTarget, createBan } from "./core/bans";
 import { fromMilliseconds, isDurationUnit, toMilliseconds } from "./core/duration";
-import { banEvent, settingsEvent } from "./core/eventLog";
+import { settingsEvent } from "./core/eventLog";
 import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
+import { requestBan, requestBans } from "./shared/bansMessages";
 import type { CurrentTrack } from "./shared/currentTrack";
 import { translate, translateDocument } from "./shared/i18n";
-import { appendToEventLog, createWriteQueue, loadBans, loadCurrentTrack, loadSettings, saveBan, saveSettings } from "./shared/storage";
+import { appendToEventLog, createWriteQueue, loadCurrentTrack, loadSettings, saveSettings } from "./shared/storage";
 
 type NumberField = {
   setting: NumberSetting;
@@ -115,7 +116,7 @@ const renderCurrentTrack = () => {
   const channelBan = track.channelId === "" ? undefined : activeBanForTarget(bansByTarget, track.channelId, now);
 
   trackTitle.textContent = track.title || track.videoId;
-  banTrackButton.disabled = trackBan !== undefined;
+  banTrackButton.disabled = trackBan !== undefined || channelBan !== undefined;
   banChannelButton.disabled = track.channelId === "" || channelBan !== undefined;
   renderBanStatus(trackBan ?? channelBan);
 };
@@ -130,8 +131,8 @@ const banCurrentTarget = async (scope: BanScope) => {
 
   const now = Date.now();
   const ban = createBan({ scope, target, createdAt: now });
-  bansByTarget = await saveBan(ban);
-  await appendToEventLog(banEvent({ now, ban }));
+
+  bansByTarget = await requestBan(ban);
   renderCurrentTrack();
 };
 
@@ -243,7 +244,7 @@ const loadPopup = async () => {
   renderEnabledState(loadedSettings);
   renderSettings(loadedSettings);
   enabledToggle.disabled = false;
-  bansByTarget = await loadBans(Date.now());
+  bansByTarget = await requestBans();
   currentTrack = await loadCurrentTrack();
   renderCurrentTrack();
 };
