@@ -4,13 +4,13 @@
   "version": "0.3.0",
   "type": "module",
   "scripts": {
-    "build": "biome ci . && node scripts/build.mjs",
+    "build": "npm run check && node scripts/build.mjs",
     "test": "vitest run",
     "verify": "npm run build && node scripts/verify-extension.mjs",
-    "format": "biome check --write . && node scripts/check-dashes.mjs --write",
-    "check": "biome ci . && node scripts/check-dashes.mjs",
+    "format": "biome check --write . && node scripts/formatting/check-dashes.mjs --write",
+    "check": "biome ci . && node scripts/formatting/check-dashes.mjs && node scripts/formatting/generate-blank-lines-plugin.mjs --check",
     "typecheck": "tsc --noEmit",
-    "plugin:build": "node scripts/generate-blank-lines-plugin.mjs"
+    "plugin:build": "node scripts/formatting/generate-blank-lines-plugin.mjs"
   },
   "engines": {
     "node": ">=20"

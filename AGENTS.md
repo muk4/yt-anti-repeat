@@ -24,7 +24,7 @@ This also applies to CSS, HTML and config files (`tsconfig.json`, `package.json`
 
 ### No en or em dashes
 
-Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review replies, issues, commit messages or other text outside the repository. Use a plain hyphen (-) instead. Repository files are checked and fixed automatically by `npm run check` and `npm run format`.
+Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review replies, issues, commit messages or other text outside the repository. Use a plain hyphen (-) instead. Repository files are checked and fixed automatically by `npm run check` and `npm run format`, excluding the `.agents/` and `.opencode/` tooling directories.
 
 ### Naming
 

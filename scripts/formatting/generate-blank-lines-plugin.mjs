@@ -1,11 +1,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const rules = [
-  { prev: "*", next: "return", blankLine: "always" },
-  { prev: "*", next: "multiline-control-block", blankLine: "always" },
-  { prev: "multiline-control-block", next: "*", blankLine: "always" },
-  { prev: ["const", "let"], next: "*", blankLine: "always" },
-  { prev: ["const", "let"], next: ["const", "let"], blankLine: "any" },
+  { previous: "*", next: "return", blankLine: "always" },
+  { previous: "*", next: "multiline-control-block", blankLine: "always" },
+  { previous: "multiline-control-block", next: "*", blankLine: "always" },
+  { previous: ["const", "let"], next: "*", blankLine: "always" },
+  { previous: ["const", "let"], next: ["const", "let"], blankLine: "any" },
 ];
 
 const chunkSize = 2048;
@@ -17,12 +17,13 @@ const controlBlock = [
   "JsForInStatement()",
   "JsForOfStatement()",
   "JsWhileStatement()",
+  "JsDoWhileStatement()",
   "JsSwitchStatement()",
   "JsTryStatement()",
   "JsTryFinallyStatement()",
 ].join(", ");
 
-const categoryPatterns = new Map([
+const patternByCategory = new Map([
   ["*", "_"],
   ["return", "JsReturnStatement()"],
   [
@@ -48,20 +49,20 @@ const nestedLists = [
 ];
 
 function compileSelector(category, variable) {
-  return categoryPatterns.get(category).replaceAll("$match", `$${variable}Match`).replaceAll("$lineMatch", `$${variable}Line`);
+  return patternByCategory.get(category).replaceAll("$match", `$${variable}Match`).replaceAll("$lineMatch", `$${variable}Line`);
 }
 
 function compilePolicy() {
-  const branches = rules.toReversed().map(({ blankLine, prev, next }, ruleIndex) => {
+  const branches = rules.toReversed().map(({ blankLine, previous, next }, ruleIndex) => {
     const tests = [
-      [prev, "$previous"],
-      [next, "$current"],
-    ].flatMap(([categories, variable]) => {
-      if (categories[0] === "*") {
+      { categories: previous, variable: "$previous" },
+      { categories: next, variable: "$current" },
+    ].flatMap(({ categories, variable }) => {
+      const names = Array.isArray(categories) ? categories : [categories];
+
+      if (names[0] === "*") {
         return [];
       }
-
-      const names = Array.isArray(categories) ? categories : [categories];
 
       return [`${variable} <: or { ${names.map((name, index) => compileSelector(name, `${variable.slice(1)}${ruleIndex}_${index}`)).join(", ")} }`];
     });
@@ -72,28 +73,29 @@ function compilePolicy() {
   return `or { ${[...branches, '$policy = "any"'].join(",\n       ")} }`;
 }
 
+function compileCandidateSide(categories, side, index, definitions) {
+  const names = Array.isArray(categories) ? categories : [categories];
+
+  if (names[0] === "*") {
+    return "`$_`";
+  }
+
+  const name = `${side}Candidate${index}`;
+  const patterns = names.map((category, offset) => compileSelector(category, `candidate${offset}`));
+  const pattern = patterns.length === 1 ? patterns[0] : `or { ${patterns.join(", ")} }`;
+
+  definitions.push(`pattern ${name}() { ${pattern} }`);
+
+  return `${name}()`;
+}
+
 function compileCandidatePairs() {
   const definitions = [];
   const pairs = rules
     .filter((rule) => rule.blankLine !== "any")
-    .map(({ prev, next }, index) => {
-      const [left, right] = [
-        [prev, "left"],
-        [next, "right"],
-      ].map(([categories, side]) => {
-        if (categories[0] === "*") {
-          return "`$_`";
-        }
-
-        const names = Array.isArray(categories) ? categories : [categories];
-        const name = `${side}Candidate${index}`;
-        const patterns = names.map((category, offset) => compileSelector(category, `candidate${offset}`));
-        const pattern = patterns.length === 1 ? patterns[0] : `or { ${patterns.join(", ")} }`;
-
-        definitions.push(`pattern ${name}() { ${pattern} }`);
-
-        return `${name}()`;
-      });
+    .map(({ previous, next }, index) => {
+      const left = compileCandidateSide(previous, "left", index, definitions);
+      const right = compileCandidateSide(next, "right", index, definitions);
 
       return `[..., ${left}, ${right}, ...]`;
     });
@@ -130,7 +132,7 @@ function compileTemplate(template) {
   const trailing = `(?:${horizontal}*(?:${lineComment}|${ordinaryBlock}))*`;
   const line = `${horizontal}*${newline}`;
   const blankTail = `(?:${line})+`;
-  const replacements = new Map([
+  const replacementByPlaceholder = new Map([
     ["POLICY", compilePolicy()],
     ["CHUNK_SIZE", chunkSize],
     ["CHUNKS", "x".repeat(Math.ceil(maxFileSize / chunkSize))],
@@ -150,14 +152,38 @@ function compileTemplate(template) {
     ["AFTER_TRAILING_INLINE", `^${trailing}(${horizontal}*)${trivia}*$`],
   ]);
 
-  return template.replace(/__([A-Z_]+)__/gu, (_, name) => replacements.get(name));
+  return template.replace(/__([A-Z_]+)__/gu, (placeholder, name) => {
+    if (!replacementByPlaceholder.has(name)) {
+      throw new Error(`Unknown template placeholder: ${placeholder}`);
+    }
+
+    return replacementByPlaceholder.get(name);
+  });
 }
 
 async function main() {
+  const isCheck = process.argv.includes("--check");
   const templateUrl = new URL("./blank-lines.grit.template", import.meta.url);
   const outputUrl = new URL("./blank-lines.grit", import.meta.url);
   const template = await readFile(templateUrl, "utf8");
   const output = compileTemplate(template);
+
+  if (isCheck) {
+    let currentOutput = "";
+
+    try {
+      currentOutput = await readFile(outputUrl, "utf8");
+    } catch {
+      currentOutput = "";
+    }
+
+    if (currentOutput !== output) {
+      console.error("scripts/formatting/blank-lines.grit is out of date. Run npm run plugin:build.");
+      process.exitCode = 1;
+    }
+
+    return;
+  }
 
   await writeFile(outputUrl, output);
 }

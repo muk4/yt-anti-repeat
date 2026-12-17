@@ -153,14 +153,14 @@ pattern step($source, $previous, $remaining, $index, $ending, $lastIndex) {
 pattern scan($lineEnding) {
   $body where {
     $body <: __CANDIDATE_PAIR__,
-    $prev = $body,
+    $previous = $body,
     $i = 0,
     $last = 0,
-    $body <: every mark(source=$body, previous=$prev, index=$i, last=$last),
+    $body <: every mark(source=$body, previous=$previous, index=$i, last=$last),
     if ($last == 0) { true } else {
       $i = 0,
       $rest = $body,
-      $body <: some step(source=$body, previous=$prev, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last)
+      $body <: some step(source=$body, previous=$previous, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last)
     }
   }
 }
@@ -170,11 +170,11 @@ pattern scanPrologue($directives, $body, $lineEnding) {
     if ($directives <: []) {
       or { $body <: scan(lineEnding=$lineEnding), true }
     } else {
-      $prev = $body,
+      $previous = $body,
       $i = 0,
       $last = 0,
-      $directives <: every mark(source=$container, previous=$prev, index=$i, last=$last),
-      $body <: every mark(source=$container, previous=$prev, index=$i, last=$last),
+      $directives <: every mark(source=$container, previous=$previous, index=$i, last=$last),
+      $body <: every mark(source=$container, previous=$previous, index=$i, last=$last),
       if ($last == 0) { true } else {
         $container <: or {
           r"__BLOCK_START__"($start),
@@ -182,9 +182,9 @@ pattern scanPrologue($directives, $body, $lineEnding) {
         },
         $i = 0,
         $rest = $start,
-        $directives <: some step(source=$container, previous=$prev, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
+        $directives <: some step(source=$container, previous=$previous, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
         or {
-          $body <: some step(source=$container, previous=$prev, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
+          $body <: some step(source=$container, previous=$previous, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
           true
         }
       }
@@ -192,14 +192,14 @@ pattern scanPrologue($directives, $body, $lineEnding) {
   }
 }
 
-pattern nested($eol) {
+pattern nested($lineEnding) {
   or {
     JsFunctionBody(directives=$directives, statements=$body) as $block where {
-      $block <: scanPrologue(directives=$directives, body=$body, lineEnding=$eol)
+      $block <: scanPrologue(directives=$directives, body=$body, lineEnding=$lineEnding)
     },
     or {
       __NESTED_LISTS__
-    } where { $body <: scan(lineEnding=$eol) }
+    } where { $body <: scan(lineEnding=$lineEnding) }
   }
 }
 
@@ -207,9 +207,9 @@ file(body=$root) where {
   or {
     and {
       $root <: r"(?s)^.*?(\r?\n|\x{2028}|\x{2029}).*$"($firstNewline),
-      $eol = text(string=$firstNewline)
+      $lineEnding = text(string=$firstNewline)
     },
-    $eol = `__FALLBACK_NEWLINE__`
+    $lineEnding = `__FALLBACK_NEWLINE__`
   },
   or {
     and {
@@ -218,9 +218,9 @@ file(body=$root) where {
         JsScript(directives=$directives, statements=$top),
         TsDeclarationModule(directives=$directives, items=$top)
       },
-      $root <: scanPrologue(directives=$directives, body=$top, lineEnding=$eol)
+      $root <: scanPrologue(directives=$directives, body=$top, lineEnding=$lineEnding)
     },
     true
   },
-  or { $root <: contains and { or { __NESTED_KINDS__ }, nested(eol=$eol) }, true }
+  or { $root <: contains and { or { __NESTED_KINDS__ }, nested(lineEnding=$lineEnding) }, true }
 }

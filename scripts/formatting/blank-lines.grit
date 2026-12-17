@@ -1,14 +1,14 @@
 pattern rightCandidate0() { JsReturnStatement() }
-pattern rightCandidate1() { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $candidate0Line where { $candidate0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }
-pattern leftCandidate2() { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $candidate0Line where { $candidate0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }
+pattern rightCandidate1() { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsDoWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $candidate0Line where { $candidate0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }
+pattern leftCandidate2() { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsDoWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $candidate0Line where { $candidate0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }
 pattern leftCandidate3() { or { or { JsVariableStatement() as $candidate0Match where { $candidate0Match <: r"(?s)^const\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $candidate0Match where { $candidate0Match <: r"(?s)^export\s+const\b.*" } }, or { JsVariableStatement() as $candidate1Match where { $candidate1Match <: r"(?s)^let\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $candidate1Match where { $candidate1Match <: r"(?s)^export\s+let\b.*" } } } }
 
 pattern paddingPolicy($previous, $policy) {
   $current where {
     or { and { $previous <: or { or { JsVariableStatement() as $previous0_0Match where { $previous0_0Match <: r"(?s)^const\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $previous0_0Match where { $previous0_0Match <: r"(?s)^export\s+const\b.*" } }, or { JsVariableStatement() as $previous0_1Match where { $previous0_1Match <: r"(?s)^let\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $previous0_1Match where { $previous0_1Match <: r"(?s)^export\s+let\b.*" } } }, $current <: or { or { JsVariableStatement() as $current0_0Match where { $current0_0Match <: r"(?s)^const\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $current0_0Match where { $current0_0Match <: r"(?s)^export\s+const\b.*" } }, or { JsVariableStatement() as $current0_1Match where { $current0_1Match <: r"(?s)^let\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $current0_1Match where { $current0_1Match <: r"(?s)^export\s+let\b.*" } } }, $policy = "any" },
        and { $previous <: or { or { JsVariableStatement() as $previous1_0Match where { $previous1_0Match <: r"(?s)^const\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $previous1_0Match where { $previous1_0Match <: r"(?s)^export\s+const\b.*" } }, or { JsVariableStatement() as $previous1_1Match where { $previous1_1Match <: r"(?s)^let\b.*" }, JsExport(export_clause=JsVariableDeclarationClause()) as $previous1_1Match where { $previous1_1Match <: r"(?s)^export\s+let\b.*" } } }, $policy = "always" },
-       and { $previous <: or { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $previous2_0Line where { $previous2_0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }, $policy = "always" },
-       and { $current <: or { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $current3_0Line where { $current3_0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }, $policy = "always" },
+       and { $previous <: or { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsDoWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $previous2_0Line where { $previous2_0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }, $policy = "always" },
+       and { $current <: or { and { or { JsIfStatement(), JsForStatement(), JsForInStatement(), JsForOfStatement(), JsWhileStatement(), JsDoWhileStatement(), JsSwitchStatement(), JsTryStatement(), JsTryFinallyStatement() }, $current3_0Line where { $current3_0Line <: r"(?s).*[\r\n\x{2028}\x{2029}].*" } } }, $policy = "always" },
        and { $current <: or { JsReturnStatement() }, $policy = "always" },
        $policy = "any" }
   }
@@ -226,14 +226,14 @@ pattern step($source, $previous, $remaining, $index, $ending, $lastIndex) {
 pattern scan($lineEnding) {
   $body where {
     $body <: or { [..., `$_`, rightCandidate0(), ...], [..., `$_`, rightCandidate1(), ...], [..., leftCandidate2(), `$_`, ...], [..., leftCandidate3(), `$_`, ...] },
-    $prev = $body,
+    $previous = $body,
     $i = 0,
     $last = 0,
-    $body <: every mark(source=$body, previous=$prev, index=$i, last=$last),
+    $body <: every mark(source=$body, previous=$previous, index=$i, last=$last),
     if ($last == 0) { true } else {
       $i = 0,
       $rest = $body,
-      $body <: some step(source=$body, previous=$prev, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last)
+      $body <: some step(source=$body, previous=$previous, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last)
     }
   }
 }
@@ -243,11 +243,11 @@ pattern scanPrologue($directives, $body, $lineEnding) {
     if ($directives <: []) {
       or { $body <: scan(lineEnding=$lineEnding), true }
     } else {
-      $prev = $body,
+      $previous = $body,
       $i = 0,
       $last = 0,
-      $directives <: every mark(source=$container, previous=$prev, index=$i, last=$last),
-      $body <: every mark(source=$container, previous=$prev, index=$i, last=$last),
+      $directives <: every mark(source=$container, previous=$previous, index=$i, last=$last),
+      $body <: every mark(source=$container, previous=$previous, index=$i, last=$last),
       if ($last == 0) { true } else {
         $container <: or {
           r"(?s)^\{(?:(?:(?:[^\S\r\n\x{2028}\x{2029}]|\x{feff})|(?:\r?\n|\x{2028}|\x{2029}))|(?://[^\r\n\x{2028}\x{2029}]*|/\*(?:[^*]|\*+[^*/])*\*+/))*(.*)\}$"($start),
@@ -255,9 +255,9 @@ pattern scanPrologue($directives, $body, $lineEnding) {
         },
         $i = 0,
         $rest = $start,
-        $directives <: some step(source=$container, previous=$prev, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
+        $directives <: some step(source=$container, previous=$previous, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
         or {
-          $body <: some step(source=$container, previous=$prev, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
+          $body <: some step(source=$container, previous=$previous, remaining=$rest, index=$i, ending=$lineEnding, lastIndex=$last),
           true
         }
       }
@@ -265,10 +265,10 @@ pattern scanPrologue($directives, $body, $lineEnding) {
   }
 }
 
-pattern nested($eol) {
+pattern nested($lineEnding) {
   or {
     JsFunctionBody(directives=$directives, statements=$body) as $block where {
-      $block <: scanPrologue(directives=$directives, body=$body, lineEnding=$eol)
+      $block <: scanPrologue(directives=$directives, body=$body, lineEnding=$lineEnding)
     },
     or {
       JsBlockStatement(statements=$body),
@@ -279,7 +279,7 @@ pattern nested($eol) {
       TsModuleBlock(items=$body),
       TsInterfaceDeclaration(members=$body),
       TsObjectType(members=$body)
-    } where { $body <: scan(lineEnding=$eol) }
+    } where { $body <: scan(lineEnding=$lineEnding) }
   }
 }
 
@@ -287,9 +287,9 @@ file(body=$root) where {
   or {
     and {
       $root <: r"(?s)^.*?(\r?\n|\x{2028}|\x{2029}).*$"($firstNewline),
-      $eol = text(string=$firstNewline)
+      $lineEnding = text(string=$firstNewline)
     },
-    $eol = `\n`
+    $lineEnding = `\n`
   },
   or {
     and {
@@ -298,9 +298,9 @@ file(body=$root) where {
         JsScript(directives=$directives, statements=$top),
         TsDeclarationModule(directives=$directives, items=$top)
       },
-      $root <: scanPrologue(directives=$directives, body=$top, lineEnding=$eol)
+      $root <: scanPrologue(directives=$directives, body=$top, lineEnding=$lineEnding)
     },
     true
   },
-  or { $root <: contains and { or { JsFunctionBody(), JsBlockStatement(), JsStaticInitializationBlockClassMember(), JsCaseClause(), JsDefaultClause(), JsSwitchStatement(), TsModuleBlock(), TsInterfaceDeclaration(), TsObjectType() }, nested(eol=$eol) }, true }
+  or { $root <: contains and { or { JsFunctionBody(), JsBlockStatement(), JsStaticInitializationBlockClassMember(), JsCaseClause(), JsDefaultClause(), JsSwitchStatement(), TsModuleBlock(), TsInterfaceDeclaration(), TsObjectType() }, nested(lineEnding=$lineEnding) }, true }
 }

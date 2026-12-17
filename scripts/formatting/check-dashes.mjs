@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const dashPattern = /[\u2013\u2014]/gu;
 const ignoredPrefixes = [".agents/", ".opencode/"];
@@ -25,13 +25,24 @@ const changedFiles = [];
 const diagnostics = [];
 
 for (const file of listRepositoryFiles()) {
+  if (!existsSync(file)) {
+    continue;
+  }
+
   const bytes = readFileSync(file);
 
   if (bytes.includes(0)) {
     continue;
   }
 
-  const text = bytes.toString("utf8");
+  let text;
+
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    continue;
+  }
+
   const matches = [...text.matchAll(dashPattern)];
 
   if (matches.length === 0) {
@@ -39,7 +50,10 @@ for (const file of listRepositoryFiles()) {
   }
 
   if (isWrite) {
-    writeFileSync(file, text.replace(dashPattern, "-"));
+    const hasByteOrderMark = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+    const prefix = hasByteOrderMark ? "\uFEFF" : "";
+
+    writeFileSync(file, `${prefix}${text.replace(dashPattern, "-")}`);
     changedFiles.push(file);
   } else {
     for (const match of matches) {

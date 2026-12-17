@@ -6,9 +6,9 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!package-lock.json", "!.agents", "!skills-lock.json", "!.opencode", "!scripts/blank-lines.grit"]
+    "includes": ["**", "!**/dist", "!package-lock.json", "!.agents", "!skills-lock.json", "!.opencode", "!scripts/formatting/blank-lines.grit"]
   },
-  "plugins": ["./scripts/blank-lines.grit"],
+  "plugins": ["./scripts/formatting/blank-lines.grit"],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
