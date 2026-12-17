@@ -14,6 +14,7 @@ Everything in this playbook and in new demo assets is in English: title cards, c
 - Record audio. The pause, the silence and the allowed track must be audible.
 - Keep one real-time pass, then add a slow replay for the transition that is too quick to follow.
 - Keep it as short as the ticket needs. The length follows the behavior being shown. The audio may start after the title, the loaded browser and the page load.
+- If recording uncovers something that took significant time and would help the next recording, update this playbook with the finding.
 
 ## Prerequisites
 
@@ -28,7 +29,7 @@ Prepare a temporary profile with `createDemoProfile` and `prepareDemoProfile` fr
 
 `launchDemoBrave` then opens the headful window at 1600x1000 at the top left with `--force-device-scale-factor=1`, `--autoplay-policy=no-user-gesture-required`, `--lang=en` and the unpacked `extension/dist/`, and removes the Playwright defaults that disable the ad block updater and mute the audio.
 
-Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording.
+Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording. Close any extra pages in `browserContext.pages()` and call `page.bringToFront()` before `startWindowCapture`: the prepared profile uses restore-on-startup, so a fresh launch can leave a restored `about:blank` tab in front while the controlled YouTube tab plays in the background.
 
 ## Recording
 
@@ -44,6 +45,15 @@ Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording
 
 Probe `#movie_player.ad-showing` during the whole recording with `createAdProbe`. If an ad appears, fix the ad block components or the Shields level and record again.
 
+## Rescue and exhaustion demos
+
+- Use a fixed public playlist, not a radio mix. A radio mix queue mutates between loads and after a `next` click, so ban rows seeded in advance stop covering the panel; a fixed playlist keeps the same rows.
+- Discover the playlist once on a throwaway page, seed bans for every queued track through the extension service worker (`chrome.storage.local.set`), clear `eventLog`, `listeningHistory` and `chrome.storage.session`, then reload the target page. Keep at least one related candidate outside the banned playlist for the rescue jump; a playlist whose related sidebar is covered by its own queue exercises the exhausted branch instead.
+- Set `maxSkipAttempts: 1` for the rescue demo: one `next` click reaches the rescue, keeps the video short, and avoids a race where a rapid second `next` click during navigation is ignored and the navigation timeout logs exhaustion.
+- Do not choose a related candidate by video id from an earlier page; the related sidebar changes with navigation. Let the extension pick the first allowed related candidate and read `relatedEvent` from the event log.
+- Start `startAudioCapture` once the allowed track is actually playing, record `audio.startedAt - capture.startedAt`, and place the audio with `-itsoffset` or `adelay` in ffmpeg, padding the earlier blocked phase with silence. There is no need to capture audio across the blocked SPA navigations.
+- Poll `chrome.storage.local` and `chrome.storage.session` through the extension service worker (`worker.evaluate`) instead of opening the popup or switching tabs; the controlled page must stay in front for the window capture.
+
 ## Editing
 
 - Build the video with ffmpeg: title, loaded browser, video page loading, real-time flow, slow replay, badge zoom, restart badge.
@@ -51,7 +61,8 @@ Probe `#movie_player.ad-showing` during the whole recording with `createAdProbe`
 - Crop or pad the bottom of the window to hide YouTube performance warnings; keep the URL bar and the queue panel visible.
 - Keep captions short and in English. Label loading, scrub, return, skip and the allowed track.
 - Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills. A `MediaRecorder` WebM carries no duration metadata, so read the length from the offsets, not from the container.
-- Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence.
+- Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence. The captured 1600x1000 window crops with `crop=1600:900:0:0,fps=30`; put caption text in files and use `textfile=` in `drawtext` to avoid filter quoting issues.
+- `frames.txt` is relative to its own directory and goes straight into `ffmpeg -f concat -safe 0 -i <capture>/frames.txt`.
 
 ## Publishing
 
