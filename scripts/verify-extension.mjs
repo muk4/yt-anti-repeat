@@ -24,6 +24,8 @@ const englishPopup = {
 
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 const RECORD_SKIP_MESSAGE = { kind: "yt-anti-repeat:record-skip" };
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 const locales = [
   {
@@ -135,7 +137,7 @@ const readExtensionId = async (browserContext) => {
 
 const openPopup = async (browserContext, extensionId) => {
   const page = await browserContext.newPage();
-  await page.setViewportSize({ width: 320, height: 140 });
+  await page.setViewportSize({ width: 360, height: 440 });
   page.on("pageerror", (error) => runtimeErrors.push(`popup: ${error.message}`));
   page.on("console", (message) => {
     if (message.type() === "error") {
@@ -160,17 +162,140 @@ const assertLocalizedPopup = async (page, expectedPopup) => {
   assert.equal(await page.title(), "YT Anti-Repeat");
 };
 
+const assertBoundTexts = async (page, language) => {
+  const messages = JSON.parse(await readFile(join(distDir, `_locales/${language === "pl" ? "pl" : "en"}/messages.json`), "utf8"));
+  const boundTexts = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-i18n]")].map((element) => ({
+      id: element.id,
+      messageKey: element.dataset.i18n,
+      text: element.textContent,
+    })),
+  );
+
+  for (const boundText of boundTexts) {
+    if (boundText.id === "enabled-status") {
+      continue;
+    }
+
+    assert.equal(boundText.text, messages[boundText.messageKey].message, `The ${boundText.messageKey} text must follow the browser language`);
+  }
+};
+
 const assertDefaultSettings = async (page) => {
   const initialSettings = await page.evaluate(() => chrome.storage.local.get("settings"));
 
   assert.deepEqual(initialSettings.settings, {
     enabled: true,
     thresholdPercentage: 80,
-    cooldownMs: 48 * 60 * 60 * 1000,
+    cooldownMs: 48 * HOUR_MS,
     windowCount: 1,
-    windowMs: 14 * 24 * 60 * 60 * 1000,
+    windowMs: 14 * DAY_MS,
     maxSkipAttempts: 3,
   });
+};
+
+const assertPopupFields = async (page, expectedFields) => {
+  for (const [selector, expectedValue] of Object.entries(expectedFields)) {
+    assert.equal(await page.locator(selector).inputValue(), expectedValue, `The ${selector} value must follow the settings`);
+  }
+};
+
+const assertDefaultPopupFields = (page) =>
+  assertPopupFields(page, {
+    "#threshold-input": "80",
+    "#cooldown-input": "2",
+    "#cooldown-unit": "d",
+    "#window-count-input": "1",
+    "#window-length-input": "2",
+    "#window-length-unit": "w",
+    "#attempts-input": "3",
+  });
+
+const assertChangedPopupFields = (page) =>
+  assertPopupFields(page, {
+    "#threshold-input": "55",
+    "#cooldown-input": "30",
+    "#cooldown-unit": "h",
+    "#window-count-input": "2",
+    "#window-length-input": "2",
+    "#window-length-unit": "w",
+    "#attempts-input": "5",
+  });
+
+const readStoredSettings = async (page) => (await page.evaluate(() => chrome.storage.local.get("settings"))).settings;
+
+const waitForStoredSetting = (page, fieldName, expectedValue) =>
+  page.waitForFunction(async ({ field, expected }) => (await chrome.storage.local.get("settings")).settings?.[field] === expected, {
+    field: fieldName,
+    expected: expectedValue,
+  });
+
+const setNumberField = async (page, selector, value) => {
+  await page.locator(selector).fill(String(value));
+  await page.locator(selector).dispatchEvent("change");
+};
+
+const changeSettingsThroughPopup = async (page) => {
+  await setNumberField(page, "#threshold-input", 55);
+  await waitForStoredSetting(page, "thresholdPercentage", 55);
+
+  await setNumberField(page, "#cooldown-input", 30);
+  await waitForStoredSetting(page, "cooldownMs", 30 * DAY_MS);
+
+  await page.locator("#cooldown-unit").selectOption("h");
+  await waitForStoredSetting(page, "cooldownMs", 30 * HOUR_MS);
+
+  await setNumberField(page, "#window-count-input", 2);
+  await waitForStoredSetting(page, "windowCount", 2);
+
+  await setNumberField(page, "#attempts-input", 5);
+  await waitForStoredSetting(page, "maxSkipAttempts", 5);
+};
+
+const assertOutOfRangeThresholdIsRejected = async (page) => {
+  await setNumberField(page, "#threshold-input", 101);
+  await page.locator("#threshold-error").waitFor({ state: "visible" });
+
+  const storedSettings = await readStoredSettings(page);
+
+  assert.equal(storedSettings.thresholdPercentage, 55, "An out-of-range value must not reach storage");
+};
+
+const readSettingsChanges = async (page) => {
+  const eventLog = await page.evaluate(async () => (await chrome.storage.local.get("eventLog")).eventLog ?? []);
+
+  return eventLog.filter((event) => event.type === "settings").map((event) => event.changed);
+};
+
+const assertSettingsLog = async (page) => {
+  assert.deepEqual(
+    await readSettingsChanges(page),
+    [
+      { thresholdPercentage: 55 },
+      { cooldownMs: 30 * DAY_MS },
+      { cooldownMs: 30 * HOUR_MS },
+      { windowCount: 2 },
+      { maxSkipAttempts: 5 },
+      { enabled: false },
+    ],
+    "Every settings change must reach the log with only the changed fields",
+  );
+};
+
+const assertCorruptedSettingsFallback = async (page) => {
+  await page.evaluate(() =>
+    chrome.storage.local.set({
+      settings: { enabled: false, thresholdPercentage: 500, cooldownMs: "two days", windowCount: 0, windowMs: -1, maxSkipAttempts: 2.5 },
+    }),
+  );
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#settings-fields")?.disabled === false);
+  await assertDefaultPopupFields(page);
+
+  const storedSettings = await readStoredSettings(page);
+
+  assert.equal(storedSettings.thresholdPercentage, 500, "Reading corrupted settings must not rewrite them");
+  assert.equal(storedSettings.enabled, false, "The valid fields of corrupted settings must survive");
 };
 
 const recordSkips = async (page, skipCount) => {
@@ -232,9 +357,15 @@ const verifyLocale = async (braveExecutablePath, locale) => {
     let page = await openPopup(browserContext, extensionId);
 
     await assertLocalizedPopup(page, locale.popup);
+    await assertBoundTexts(page, locale.language);
     await assertDefaultSettings(page);
+    await assertDefaultPopupFields(page);
     await captureScreenshot(page, `popup-${locale.language}-enabled.png`);
     await assertBadgeShowsSkips(page);
+
+    await changeSettingsThroughPopup(page);
+    await assertOutOfRangeThresholdIsRejected(page);
+    await captureScreenshot(page, `popup-${locale.language}-settings.png`);
 
     await disableThroughPopup(page, locale.popup);
     await captureScreenshot(page, `popup-${locale.language}-disabled.png`);
@@ -246,8 +377,11 @@ const verifyLocale = async (braveExecutablePath, locale) => {
 
     page = await openPopup(browserContext, extensionId);
     await assertPopupDisabled(page, locale.popup);
+    await assertChangedPopupFields(page);
     await assertBadgeReset(page);
+    await assertSettingsLog(page);
     await captureScreenshot(page, `popup-${locale.language}-after-restart.png`);
+    await assertCorruptedSettingsFallback(page);
     console.log(`${locale.description}: popup texts and settings survived a restart`);
   } finally {
     if (browserContext) {

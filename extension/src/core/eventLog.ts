@@ -19,6 +19,7 @@ type DecisionRecord = { now: number; videoId: string; decision: Decision };
 type ProgressRecord = { now: number; videoId: string; listenedSeconds: number; maxWatchedPercentage: number };
 type SkipRecord = { now: number; from: string; to: string; via: SkipVia; attempt: number };
 type ExhaustedRecord = { now: number; videoId: string; candidatesChecked: number };
+type SettingsRecord = { now: number; changed: Partial<Settings> };
 
 export const attemptEvent = ({ now, videoId, source }: AttemptRecord): LogEvent => ({ t: now, type: "attempt", videoId, source });
 
@@ -46,6 +47,8 @@ export const exhaustedEvent = ({ now, videoId, candidatesChecked }: ExhaustedRec
   videoId,
   candidatesChecked,
 });
+
+export const settingsEvent = ({ now, changed }: SettingsRecord): LogEvent => ({ t: now, type: "settings", changed });
 
 export const appendEvent = (eventLog: LogEvent[], event: LogEvent): LogEvent[] => [...eventLog, event];
 

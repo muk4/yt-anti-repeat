@@ -19,6 +19,7 @@ type TrackListening = {
   videoId: string;
   state: ListeningState;
   persistedListenedSeconds: number;
+  hasCountedListen: boolean;
   lastFlushedAt: number;
   lastProgressLoggedAt: number;
 };
@@ -65,21 +66,30 @@ const appendLog = (event: LogEvent): void => {
 
 const flushListening = (now: number, isFinal: boolean) => {
   const listening = trackListening;
+  const currentSettings = settings;
 
-  if (!listening) {
+  if (!listening || currentSettings === undefined) {
     return;
   }
 
   const previousEntry = historyByVideoId[listening.videoId];
-  const nextEntry = toHistoryEntry(listening.state, previousEntry, now);
   const hasNewListening = listening.state.listenedSeconds > listening.persistedListenedSeconds;
-  const hasNewPercentage = previousEntry === undefined || nextEntry.maxWatchedPercentage > previousEntry.maxWatchedPercentage;
+  const hasNewPercentage = listening.state.maxWatchedPercentage > (previousEntry?.maxWatchedPercentage ?? 0);
 
   if (!hasNewListening && !hasNewPercentage) {
     return;
   }
 
   listening.persistedListenedSeconds = listening.state.listenedSeconds;
+  const nextEntry = toHistoryEntry({
+    state: listening.state,
+    previousEntry,
+    recordedAt: now,
+    isNewListen: !listening.hasCountedListen,
+    settings: currentSettings,
+  });
+
+  listening.hasCountedListen = true;
   historyByVideoId = { ...historyByVideoId, [listening.videoId]: nextEntry };
   saveListeningHistory(historyByVideoId);
   logProgressWhenDue(listening, now, isFinal);
@@ -149,6 +159,7 @@ const startTrackListening = (videoId: string, now: number) => {
     videoId,
     state: startListeningState(previousEntry?.maxWatchedPercentage ?? 0),
     persistedListenedSeconds: 0,
+    hasCountedListen: false,
     lastFlushedAt: now,
     lastProgressLoggedAt: now,
   };
@@ -256,7 +267,7 @@ const logPendingSkip = (now: number, videoId: string) => {
 };
 
 const evaluateCandidate = (videoId: string, currentSettings: Settings): Decision =>
-  evaluate({ source: "unknown", historyEntry: historyByVideoId[videoId], settings: currentSettings });
+  evaluate({ source: "unknown", isLive: false, historyEntry: historyByVideoId[videoId], settings: currentSettings, now: Date.now() });
 
 const jumpToQueueRow = async (videoId: string, row: QueueRow, run: SkipRun, sequence: number) => {
   const isClicked = await clickQueueRow(row.index);
@@ -361,7 +372,13 @@ const handleWatchEntry = async (entry: WatchEntry) => {
   logPendingSkip(now, entry.videoId);
   appendLog(attemptEvent({ now, videoId: entry.videoId, source: entry.source }));
 
-  const decision = evaluate({ source: entry.source, historyEntry: historyByVideoId[entry.videoId], settings: currentSettings });
+  const decision = evaluate({
+    source: entry.source,
+    isLive: entry.isLive,
+    historyEntry: historyByVideoId[entry.videoId],
+    settings: currentSettings,
+    now,
+  });
   appendLog(decisionEvent({ now, videoId: entry.videoId, decision }));
 
   if (decision.action === "play") {

@@ -19,6 +19,7 @@ export type WatchEntry = {
   channelId: string;
   source: EntrySource;
   startSeconds: number;
+  isLive: boolean;
 };
 
 type MainToIsolated =
@@ -123,14 +124,22 @@ const isWatchEntryFields = (payload: Record<string, unknown>): payload is WatchE
   typeof payload.channelId === "string" &&
   isEntrySource(payload.source) &&
   typeof payload.startSeconds === "number" &&
-  Number.isFinite(payload.startSeconds);
+  Number.isFinite(payload.startSeconds) &&
+  typeof payload.isLive === "boolean";
 
 const readWatchEntered = (payload: Record<string, unknown>): MainToIsolated | undefined => {
   if (!isWatchEntryFields(payload)) {
     return undefined;
   }
 
-  return { kind: "watchEntered", videoId: payload.videoId, channelId: payload.channelId, source: payload.source, startSeconds: payload.startSeconds };
+  return {
+    kind: "watchEntered",
+    videoId: payload.videoId,
+    channelId: payload.channelId,
+    source: payload.source,
+    startSeconds: payload.startSeconds,
+    isLive: payload.isLive,
+  };
 };
 
 export const readMainToIsolated = (value: unknown): MainToIsolated | undefined => {

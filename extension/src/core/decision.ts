@@ -9,14 +9,23 @@ export type Decision = { action: "play" | "skip"; reason: DecisionReason };
 
 export type EvaluationInput = {
   source: EntrySource;
+  isLive: boolean;
   historyEntry: HistoryEntry | undefined;
   settings: Settings;
+  now: number;
 };
 
 export const isEntrySource = (value: unknown): value is EntrySource =>
   value === "click" || value === "autoplay" || value === "resumed" || value === "restore" || value === "unknown";
 
-export const evaluate = ({ source, historyEntry, settings }: EvaluationInput): Decision => {
+const lastListenMs = (historyEntry: HistoryEntry): number | undefined => historyEntry.listenTimesMs.at(-1);
+
+const countListensInWindow = (historyEntry: HistoryEntry, now: number, windowMs: number): number =>
+  historyEntry.listenTimesMs.filter((listenTimeMs) => now - listenTimeMs <= windowMs).length;
+
+const hasHeardEnough = (historyEntry: HistoryEntry, thresholdPercentage: number): boolean => historyEntry.maxWatchedPercentage >= thresholdPercentage;
+
+export const evaluate = ({ source, isLive, historyEntry, settings, now }: EvaluationInput): Decision => {
   if (source === "click") {
     return { action: "play", reason: "user-gesture" };
   }
@@ -25,10 +34,22 @@ export const evaluate = ({ source, historyEntry, settings }: EvaluationInput): D
     return { action: "play", reason: "resumed" };
   }
 
-  const hasHeardEnough = historyEntry !== undefined && historyEntry.maxWatchedPercentage >= settings.thresholdPercentage;
+  if (isLive) {
+    return { action: "play", reason: "live" };
+  }
 
-  if (hasHeardEnough) {
+  if (historyEntry === undefined || !hasHeardEnough(historyEntry, settings.thresholdPercentage)) {
+    return { action: "play", reason: "fresh" };
+  }
+
+  const lastListen = lastListenMs(historyEntry);
+
+  if (lastListen !== undefined && now - lastListen < settings.cooldownMs) {
     return { action: "skip", reason: "cooldown" };
+  }
+
+  if (countListensInWindow(historyEntry, now, settings.windowMs) >= settings.windowCount) {
+    return { action: "skip", reason: "window-limit" };
   }
 
   return { action: "play", reason: "fresh" };

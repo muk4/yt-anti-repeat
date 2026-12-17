@@ -6,6 +6,7 @@ import { parseVideoId } from "./shared/watchUrl";
 type PlayerVideoData = {
   // biome-ignore lint/style/useNamingConvention: the YouTube player API returns snake_case fields
   video_id?: string;
+  isLive?: boolean;
 };
 
 type PlayerResponse = {
@@ -42,6 +43,9 @@ const findPlayer = (): MoviePlayer | null => document.querySelector<MoviePlayer>
 const readVideoElement = (): HTMLVideoElement | null => document.querySelector<HTMLVideoElement>("video");
 
 const readPlayerVideoId = (player: MoviePlayer | null): string | undefined => player?.getVideoData?.()?.video_id;
+
+const isLivePlayback = (player: MoviePlayer | null, video: HTMLVideoElement): boolean =>
+  player?.getVideoData?.()?.isLive === true || video.duration === Number.POSITIVE_INFINITY;
 
 const readChannelId = (player: MoviePlayer | null): string => {
   const channelId = player?.getPlayerResponse?.()?.videoDetails?.channelId;
@@ -118,8 +122,9 @@ const emitWatchEntered = () => {
   const startSeconds = pendingStartVideoId === urlVideoId ? pendingStartSeconds : 0;
   const isClicked = clickedVideoId === urlVideoId && Date.now() - clickedAt < USER_GESTURE_WINDOW_MS;
   const source = resolveEntrySource({ isClicked, startSeconds, isFirstEntry: entryCount === 0 });
+  const isLive = isLivePlayback(player, video);
 
-  postToIsolatedWorld({ kind: "watchEntered", videoId: urlVideoId, channelId: readChannelId(player), source, startSeconds });
+  postToIsolatedWorld({ kind: "watchEntered", videoId: urlVideoId, channelId: readChannelId(player), source, startSeconds, isLive });
   emittedVideoId = urlVideoId;
   entryCount += 1;
 

@@ -6,7 +6,7 @@
     <style>
       body {
         margin: 0;
-        min-width: 240px;
+        min-width: 260px;
         padding: 14px;
         font: 13px/1.4 system-ui, sans-serif;
       }
@@ -17,8 +17,43 @@
         cursor: pointer;
       }
       p {
-        margin: 10px 0 0;
+        margin: 8px 0 0;
         color: #666;
+      }
+      fieldset {
+        display: grid;
+        gap: 10px;
+        margin: 12px 0 0;
+        padding: 0;
+        border: 0;
+      }
+      .field {
+        display: grid;
+        gap: 4px;
+      }
+      .field > label {
+        display: block;
+        color: #333;
+        cursor: default;
+      }
+      .control {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      input[type="number"] {
+        width: 72px;
+        padding: 3px 6px;
+      }
+      select {
+        padding: 3px 4px;
+      }
+      .error {
+        margin: 0;
+        color: #b00020;
+      }
+      .error[hidden] {
+        display: none;
       }
     </style>
   </head>
@@ -28,6 +63,56 @@
       <span data-i18n="enabledToggleLabel">Skip repeats on YouTube</span>
     </label>
     <p id="enabled-status" data-i18n="statusLoading">Loading...</p>
+    <fieldset id="settings-fields" disabled>
+      <div class="field">
+        <label for="threshold-input" data-i18n="thresholdLabel">Listening threshold</label>
+        <div class="control">
+          <input id="threshold-input" type="number" min="1" max="100" step="1" inputmode="numeric" />
+          <span>%</span>
+        </div>
+        <p class="error" id="threshold-error" data-i18n="thresholdError" hidden>Enter a whole number from 1 to 100.</p>
+      </div>
+      <div class="field">
+        <label for="cooldown-input" data-i18n="cooldownLabel">Cooldown between listens</label>
+        <div class="control">
+          <input id="cooldown-input" type="number" min="0" step="1" inputmode="numeric" />
+          <select id="cooldown-unit">
+            <option value="h">h</option>
+            <option value="d">d</option>
+            <option value="w">w</option>
+            <option value="mo">mo</option>
+          </select>
+        </div>
+        <p class="error" id="cooldown-error" data-i18n="cooldownError" hidden>Enter a whole number, or 0 to turn it off.</p>
+      </div>
+      <div class="field">
+        <label for="window-count-input" data-i18n="windowCountLabel">Listens allowed within the window</label>
+        <div class="control">
+          <input id="window-count-input" type="number" min="1" step="1" inputmode="numeric" />
+        </div>
+        <p class="error" id="window-count-error" data-i18n="windowCountError" hidden>Enter a whole number, at least 1.</p>
+      </div>
+      <div class="field">
+        <label for="window-length-input" data-i18n="windowLengthLabel">Window length</label>
+        <div class="control">
+          <input id="window-length-input" type="number" min="1" step="1" inputmode="numeric" />
+          <select id="window-length-unit">
+            <option value="h">h</option>
+            <option value="d">d</option>
+            <option value="w">w</option>
+            <option value="mo">mo</option>
+          </select>
+        </div>
+        <p class="error" id="window-length-error" data-i18n="windowLengthError" hidden>Enter a whole number, at least 1.</p>
+      </div>
+      <div class="field">
+        <label for="attempts-input" data-i18n="maxSkipAttemptsLabel">Skip attempts when the queue has no allowed track</label>
+        <div class="control">
+          <input id="attempts-input" type="number" min="1" step="1" inputmode="numeric" />
+        </div>
+        <p class="error" id="attempts-error" data-i18n="maxSkipAttemptsError" hidden>Enter a whole number, at least 1.</p>
+      </div>
+    </fieldset>
     <script src="popup.js"></script>
   </body>
 </html>
