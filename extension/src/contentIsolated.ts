@@ -15,8 +15,7 @@ const HISTORY_FLUSH_INTERVAL_MS = 5000;
 const PROGRESS_LOG_INTERVAL_MS = 15000;
 const COMMAND_TIMEOUT_MS = 3000;
 const NAVIGATION_TIMEOUT_MS = 8000;
-const QUEUE_READ_TIMEOUT_MS = 2500;
-const RELATED_READ_TIMEOUT_MS = 2500;
+const LIST_READ_TIMEOUT_MS = 2500;
 const LIST_READ_INTERVAL_MS = 250;
 
 type TrackListening = {
@@ -229,7 +228,7 @@ async function readWhenReady<Item>(read: () => Promise<Item[]>, timeoutMs: numbe
 }
 
 function readQueueRowsWhenReady(run: SkipRun, sequence: number): Promise<QueueRow[]> {
-  return readWhenReady(readQueueRows, QUEUE_READ_TIMEOUT_MS, run, sequence);
+  return readWhenReady(readQueueRows, LIST_READ_TIMEOUT_MS, run, sequence);
 }
 
 async function clickQueueRow(index: number): Promise<boolean> {
@@ -251,7 +250,7 @@ async function readRelatedCandidates(): Promise<RelatedCandidate[]> {
 }
 
 function readRelatedCandidatesWhenReady(run: SkipRun, sequence: number): Promise<RelatedCandidate[]> {
-  return readWhenReady(readRelatedCandidates, RELATED_READ_TIMEOUT_MS, run, sequence);
+  return readWhenReady(readRelatedCandidates, LIST_READ_TIMEOUT_MS, run, sequence);
 }
 
 async function clickRelatedCandidate(videoId: string): Promise<boolean> {
@@ -348,11 +347,11 @@ function isCandidateAllowed(videoId: string, run: SkipRun, currentSettings: Sett
   return evaluateCandidate(videoId, currentSettings).action === "play";
 }
 
-function candidateCheck(run: SkipRun, currentSettings: Settings) {
+function createCandidateCheck(run: SkipRun, currentSettings: Settings) {
   return (videoId: string) => isCandidateAllowed(videoId, run, currentSettings);
 }
 
-function finishJump(videoId: string, targetVideoId: string, via: SkipVia, isClicked: boolean, run: SkipRun, sequence: number) {
+function finishJump(videoId: string, targetVideoId: string, via: SkipVia, skipAttempt: number, isClicked: boolean, run: SkipRun, sequence: number) {
   if (!isRunActive(run, sequence)) {
     return;
   }
@@ -363,7 +362,7 @@ function finishJump(videoId: string, targetVideoId: string, via: SkipVia, isClic
     return;
   }
 
-  appendLog(skipEvent({ now: Date.now(), from: videoId, to: targetVideoId, via, attempt: run.attemptsUsed + 1 }));
+  appendLog(skipEvent({ now: Date.now(), from: videoId, to: targetVideoId, via, attempt: skipAttempt }));
   recordSkipOnBadge();
   blockedVideoId = undefined;
   scheduleExhaustion(videoId, run, sequence);
@@ -372,13 +371,14 @@ function finishJump(videoId: string, targetVideoId: string, via: SkipVia, isClic
 async function jumpToQueueRow(videoId: string, row: QueueRow, run: SkipRun, sequence: number) {
   const isClicked = await clickQueueRow(row.index);
 
-  finishJump(videoId, row.videoId, "panel-index", isClicked, run, sequence);
+  finishJump(videoId, row.videoId, "panel-index", run.attemptsUsed + 1, isClicked, run, sequence);
 }
 
 async function jumpToRelatedCandidate(videoId: string, candidate: RelatedCandidate, run: SkipRun, sequence: number) {
+  run.attemptsUsed += 1;
   const isClicked = await clickRelatedCandidate(candidate.videoId);
 
-  finishJump(videoId, candidate.videoId, "related", isClicked, run, sequence);
+  finishJump(videoId, candidate.videoId, "related", run.attemptsUsed, isClicked, run, sequence);
 }
 
 async function clickNextAndWait(videoId: string, run: SkipRun, sequence: number, currentSettings: Settings) {
@@ -451,7 +451,7 @@ async function rescueFromRelated(videoId: string, run: SkipRun, sequence: number
   const plan = planRelatedRescue({
     relatedCandidates,
     hasUsedRelatedRescue: run.hasUsedRelatedRescue,
-    isAllowed: candidateCheck(run, currentSettings),
+    isAllowed: createCandidateCheck(run, currentSettings),
   });
 
   if (plan.kind === "related") {
@@ -484,7 +484,7 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
     currentVideoId: videoId,
     attemptsUsed: run.attemptsUsed,
     maxSkipAttempts: currentSettings.maxSkipAttempts,
-    isAllowed: candidateCheck(run, currentSettings),
+    isAllowed: createCandidateCheck(run, currentSettings),
   });
 
   if (!isRunActive(run, sequence)) {
