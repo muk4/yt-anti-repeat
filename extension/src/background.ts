@@ -1,5 +1,6 @@
 import { formatBadgeText, isRecordSkipMessage } from "./shared/badge";
-import { loadSessionSkipCount, loadSettings, recordSessionSkip, resetSessionSkipCount } from "./shared/storage";
+import { isClearCurrentTrackMessage, isCurrentTrackMessage } from "./shared/currentTrack";
+import { clearCurrentTrack, loadSessionSkipCount, loadSettings, recordSessionSkip, resetSessionSkipCount, saveCurrentTrack } from "./shared/storage";
 
 const showSkipCount = async (skipCount: number): Promise<void> => {
   await chrome.action.setBadgeText({ text: formatBadgeText(skipCount) });
@@ -15,11 +16,19 @@ chrome.runtime.onStartup.addListener(async () => {
 });
 
 chrome.runtime.onMessage.addListener((message) => {
-  if (!isRecordSkipMessage(message)) {
+  if (isRecordSkipMessage(message)) {
+    void recordSessionSkip().then(showSkipCount);
     return;
   }
 
-  void recordSessionSkip().then(showSkipCount);
+  if (isCurrentTrackMessage(message)) {
+    void saveCurrentTrack(message.track);
+    return;
+  }
+
+  if (isClearCurrentTrackMessage(message)) {
+    void clearCurrentTrack();
+  }
 });
 
 void loadSessionSkipCount().then(showSkipCount);
