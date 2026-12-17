@@ -76,6 +76,7 @@ Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, issues, 
 
 - After every file edit, run `npm run format`.
 - Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
+- Verify the final artifact or deliverable itself, not only intermediate files or tool summaries.
 - GitHub Actions runs those same checks on every push and pull request, plus `npm run verify` after installing Brave on the runner.
 
 ### Code review
