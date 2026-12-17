@@ -302,7 +302,7 @@ function scheduleExhaustion(videoId: string, run: SkipRun, sequence: number) {
   clearNavigationTimer();
   navigationTimer = window.setTimeout(() => {
     if (isRunActive(run, sequence)) {
-      exhaustOrRescue(videoId, run, sequence);
+      continueAfterFailure(videoId, run, sequence);
     }
   }, NAVIGATION_TIMEOUT_MS);
 }
@@ -348,13 +348,17 @@ function isCandidateAllowed(videoId: string, run: SkipRun, currentSettings: Sett
   return evaluateCandidate(videoId, currentSettings).action === "play";
 }
 
+function candidateCheck(run: SkipRun, currentSettings: Settings) {
+  return (videoId: string) => isCandidateAllowed(videoId, run, currentSettings);
+}
+
 function finishJump(videoId: string, targetVideoId: string, via: SkipVia, isClicked: boolean, run: SkipRun, sequence: number) {
   if (!isRunActive(run, sequence)) {
     return;
   }
 
   if (!isClicked) {
-    exhaustOrRescue(videoId, run, sequence);
+    continueAfterFailure(videoId, run, sequence);
 
     return;
   }
@@ -377,28 +381,31 @@ async function jumpToRelatedCandidate(videoId: string, candidate: RelatedCandida
   finishJump(videoId, candidate.videoId, "related", isClicked, run, sequence);
 }
 
-async function clickNextAndWait(videoId: string, run: SkipRun, sequence: number) {
-  run.attemptsUsed += 1;
-  pendingSkip = { from: videoId, attempt: run.attemptsUsed };
+async function clickNextAndWait(videoId: string, run: SkipRun, sequence: number, currentSettings: Settings) {
+  while (run.attemptsUsed < currentSettings.maxSkipAttempts) {
+    run.attemptsUsed += 1;
+    pendingSkip = { from: videoId, attempt: run.attemptsUsed };
 
-  const isClicked = await clickNextTrack();
+    const isClicked = await clickNextTrack();
 
-  if (!isRunActive(run, sequence)) {
-    return;
-  }
+    if (!isRunActive(run, sequence)) {
+      return;
+    }
 
-  if (!isClicked) {
+    if (isClicked) {
+      recordSkipOnBadge();
+      scheduleExhaustion(videoId, run, sequence);
+
+      return;
+    }
+
     pendingSkip = undefined;
-    exhaustOrRescue(videoId, run, sequence);
-
-    return;
   }
 
-  recordSkipOnBadge();
-  scheduleExhaustion(videoId, run, sequence);
+  await rescueFromRelated(videoId, run, sequence, currentSettings);
 }
 
-function exhaustOrRescue(videoId: string, run: SkipRun, sequence: number) {
+function continueAfterFailure(videoId: string, run: SkipRun, sequence: number) {
   if (!isRunActive(run, sequence)) {
     return;
   }
@@ -411,11 +418,18 @@ function exhaustOrRescue(videoId: string, run: SkipRun, sequence: number) {
     return;
   }
 
-  run.attemptsUsed = Math.max(run.attemptsUsed, currentSettings.maxSkipAttempts);
+  if (run.attemptsUsed < currentSettings.maxSkipAttempts) {
+    void clickNextAndWait(videoId, run, sequence, currentSettings);
+
+    return;
+  }
+
   void rescueFromRelated(videoId, run, sequence, currentSettings);
 }
 
 async function rescueFromRelated(videoId: string, run: SkipRun, sequence: number, currentSettings: Settings) {
+  pendingSkip = undefined;
+
   const canRescue = canRunRelatedRescue({
     attemptsUsed: run.attemptsUsed,
     maxSkipAttempts: currentSettings.maxSkipAttempts,
@@ -434,19 +448,11 @@ async function rescueFromRelated(videoId: string, run: SkipRun, sequence: number
     return;
   }
 
-  function isAllowed(candidateVideoId: string) {
-    return isCandidateAllowed(candidateVideoId, run, currentSettings);
-  }
-
   const plan = planRelatedRescue({
     relatedCandidates,
     hasUsedRelatedRescue: run.hasUsedRelatedRescue,
-    isAllowed,
+    isAllowed: candidateCheck(run, currentSettings),
   });
-
-  if (!isRunActive(run, sequence)) {
-    return;
-  }
 
   if (plan.kind === "related") {
     run.hasUsedRelatedRescue = true;
@@ -473,16 +479,12 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
     return;
   }
 
-  function isAllowed(candidateVideoId: string) {
-    return isCandidateAllowed(candidateVideoId, run, currentSettings);
-  }
-
   const plan = planQueueStep({
     rows,
     currentVideoId: videoId,
     attemptsUsed: run.attemptsUsed,
     maxSkipAttempts: currentSettings.maxSkipAttempts,
-    isAllowed,
+    isAllowed: candidateCheck(run, currentSettings),
   });
 
   if (!isRunActive(run, sequence)) {
@@ -496,7 +498,7 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
   }
 
   if (plan.kind === "next") {
-    await clickNextAndWait(videoId, run, sequence);
+    await clickNextAndWait(videoId, run, sequence, currentSettings);
 
     return;
   }

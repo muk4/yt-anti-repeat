@@ -7,9 +7,9 @@ export type RelatedCandidate = {
   videoId: string;
 };
 
-export type QueueSkipPlan = { kind: "panel"; row: QueueRow } | { kind: "next" } | { kind: "exhausted" };
+type QueueSkipPlan = { kind: "panel"; row: QueueRow } | { kind: "next" } | { kind: "exhausted" };
 
-export type RelatedRescuePlan = { kind: "related"; candidate: RelatedCandidate } | { kind: "exhausted" };
+type RelatedRescuePlan = { kind: "related"; candidate: RelatedCandidate } | { kind: "exhausted" };
 
 export type QueueSkipInput = {
   rows: QueueRow[];
@@ -25,7 +25,11 @@ export type RelatedRescueInput = {
   isAllowed: (videoId: string) => boolean;
 };
 
-type RelatedRescueState = Pick<QueueSkipInput, "attemptsUsed" | "maxSkipAttempts"> & Pick<RelatedRescueInput, "hasUsedRelatedRescue">;
+type RelatedRescueState = {
+  attemptsUsed: number;
+  maxSkipAttempts: number;
+  hasUsedRelatedRescue: boolean;
+};
 
 export function firstAllowedQueueRow(rows: QueueRow[], currentVideoId: string, isAllowed: (videoId: string) => boolean): QueueRow | undefined {
   const currentRow = rows.find((row) => row.videoId === currentVideoId);
