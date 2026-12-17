@@ -4,6 +4,7 @@ const adProbeIntervalMs = 500;
 export async function dismissYoutubeConsent(page) {
   await page.evaluate((labels) => {
     const rejectButton = [...document.querySelectorAll("button")].find((button) => labels.some((label) => button.textContent?.includes(label)));
+
     rejectButton?.click();
   }, consentRejectLabels);
 }

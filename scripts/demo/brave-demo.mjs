@@ -72,6 +72,7 @@ export async function readExtensionId(browserContext) {
 
 async function downloadAdBlockComponents(browserContext) {
   const page = await browserContext.newPage();
+
   await page.goto("brave://components", { waitUntil: "domcontentloaded", timeout: 30000 });
   await page
     .getByText("Check for updates", { exact: false })
@@ -92,6 +93,7 @@ async function downloadAdBlockComponents(browserContext) {
 
 async function warmUpYoutube(browserContext) {
   const page = await browserContext.newPage();
+
   await page.goto("https://www.youtube.com/", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForTimeout(5000);
   await page.close();
@@ -104,6 +106,7 @@ function nowAsChromeTimestamp() {
 async function updateStateFile(profileDir, relativePath, update) {
   const statePath = join(profileDir, relativePath);
   const state = JSON.parse(await readFile(statePath, "utf8"));
+
   await writeFile(statePath, JSON.stringify(update(state)), "utf8");
 }
 

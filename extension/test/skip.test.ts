@@ -37,6 +37,7 @@ describe("firstAllowedQueueRow", () => {
     const evaluated: string[] = [];
     const row = firstAllowedQueueRow(queueRows, "notInQueue", (videoId) => {
       evaluated.push(videoId);
+
       return true;
     });
 
@@ -48,6 +49,7 @@ describe("firstAllowedQueueRow", () => {
     const evaluated: string[] = [];
     const row = firstAllowedQueueRow(queueRows, "currentTrack", (videoId) => {
       evaluated.push(videoId);
+
       return videoId === "allowedTrack";
     });
 

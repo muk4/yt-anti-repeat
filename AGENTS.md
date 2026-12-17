@@ -24,17 +24,7 @@ This also applies to CSS, HTML and config files (`tsconfig.json`, `package.json`
 
 ### No en or em dashes
 
-Do not use the en dash (U+2013) or em dash (U+2014) anywhere: in code, UI text, README, commits or PR comments. Use a plain hyphen (-) instead.
-
-### Blank lines
-
-The formatter (Biome) does not add blank lines, so follow these rules yourself:
-
-- a blank line before `return` unless it is the only statement in the block,
-- a blank line before and after multi-line `if`/`for`/`while`/`switch`/`try` blocks,
-- a blank line after a group of `const`/`let` declarations, before further logic,
-- no blank line right after `{` or right before `}`,
-- blank lines split a function into logical steps, but at most one in a row.
+Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review replies, issues, commit messages or other text outside the repository. Use a plain hyphen (-) instead. Repository files are checked and fixed automatically by `npm run check` and `npm run format`.
 
 ### Naming
 

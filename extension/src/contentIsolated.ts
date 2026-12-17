@@ -130,6 +130,7 @@ function measurePlayback() {
   const now = Date.now();
   const isAdShowing = document.querySelector("#movie_player")?.classList.contains("ad-showing") ?? false;
   const elapsedSeconds = Math.max(0, (now - lastSampleAt) / 1000);
+
   lastSampleAt = now;
   const playedSeconds = video.paused || isAdShowing ? 0 : elapsedSeconds;
 
@@ -183,6 +184,7 @@ function wait(delayMs: number): Promise<void> {
 
 function sendCommand(command: PlayerCommand): Promise<CommandResult | undefined> {
   const requestId = nextRequestId;
+
   nextRequestId += 1;
 
   return new Promise((resolve) => {
@@ -327,6 +329,7 @@ async function jumpToQueueRow(videoId: string, row: QueueRow, run: SkipRun, sequ
 
   if (!isClicked) {
     finishExhausted(videoId);
+
     return;
   }
 
@@ -349,6 +352,7 @@ async function clickNextAndWait(videoId: string, run: SkipRun, sequence: number)
   if (!isClicked) {
     pendingSkip = undefined;
     finishExhausted(videoId);
+
     return;
   }
 
@@ -361,6 +365,7 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
   await pausePlayback();
 
   const run = skipRun ?? { attemptsUsed: 0, checkedVideoIds: new Set<string>() };
+
   skipRun = run;
   run.checkedVideoIds.add(videoId);
 
@@ -390,11 +395,13 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
 
   if (plan.kind === "panel") {
     await jumpToQueueRow(videoId, plan.row, run, sequence);
+
     return;
   }
 
   if (plan.kind === "next") {
     await clickNextAndWait(videoId, run, sequence);
+
     return;
   }
 
@@ -418,6 +425,7 @@ async function handleWatchEntry(entry: WatchEntry) {
     skipRun = undefined;
     pendingSkip = undefined;
     blockedVideoId = undefined;
+
     return;
   }
 
@@ -432,12 +440,14 @@ async function handleWatchEntry(entry: WatchEntry) {
     settings: currentSettings,
     now,
   });
+
   appendLog(decisionEvent({ now, videoId: entry.videoId, decision }));
 
   if (decision.action === "play") {
     skipRun = undefined;
     blockedVideoId = undefined;
     startTrackListening(entry.videoId, now);
+
     return;
   }
 
@@ -461,6 +471,7 @@ async function handleUserGesture(videoId: string) {
 
   if (decision.action === "skip") {
     void pausePlayback();
+
     return;
   }
 
@@ -485,6 +496,7 @@ async function skipCurrentTrackWhenBanned() {
   }
 
   const reason = ban.scope === "track" ? "ban-track" : "ban-channel";
+
   entrySequence += 1;
   const sequence = entrySequence;
 
@@ -514,11 +526,13 @@ window.addEventListener("message", (event) => {
 
   if (message.kind === "watchEntered") {
     void handleWatchEntry(message);
+
     return;
   }
 
   if (message.kind === "userGesture") {
     void handleUserGesture(message.videoId);
+
     return;
   }
 

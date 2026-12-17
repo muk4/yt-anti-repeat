@@ -25,6 +25,7 @@ async function answerBansRequest(request: BansRequest): Promise<BansByTarget> {
   }
 
   const bansByTarget = await saveBan(request.ban);
+
   await appendToEventLog(banEvent(request.ban));
 
   return bansByTarget;

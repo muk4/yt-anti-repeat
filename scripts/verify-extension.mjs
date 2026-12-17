@@ -54,6 +54,7 @@ function findBraveExecutable() {
 
 async function readManifest() {
   const manifestPath = join(distDir, "manifest.json");
+
   assert.ok(existsSync(manifestPath), "Run `npm run build` first");
 
   return JSON.parse(await readFile(manifestPath, "utf8"));
@@ -145,6 +146,7 @@ async function readExtensionId(browserContext) {
 
 async function openPopup(browserContext, extensionId) {
   const page = await browserContext.newPage();
+
   await page.setViewportSize({ width: 360, height: 560 });
   page.on("pageerror", (error) => runtimeErrors.push(`popup: ${error.message}`));
   page.on("console", (message) => {
@@ -420,6 +422,7 @@ async function disableThroughPopup(page, expectedPopup) {
   await page.locator("#enabled-toggle").click();
   await page.waitForFunction(async () => {
     const storedData = await chrome.storage.local.get("settings");
+
     return storedData.settings?.enabled === false;
   });
   assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusDisabled);
@@ -463,6 +466,7 @@ async function verifyLocale(braveExecutablePath, locale) {
     await browserContext.close();
     browserContext = await launchBrave(braveExecutablePath, profileDir, locale.language);
     const restartedExtensionId = await readExtensionId(browserContext);
+
     assert.equal(restartedExtensionId, extensionId);
 
     page = await openPopup(browserContext, extensionId);
@@ -485,6 +489,7 @@ async function verifyLocale(braveExecutablePath, locale) {
 async function verifyExtension() {
   const braveExecutablePath = findBraveExecutable();
   const manifest = await readManifest();
+
   assertLocalizedManifest(manifest);
   assertLocaleBundles();
   await assertMarkupFallback();

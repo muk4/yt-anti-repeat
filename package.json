@@ -7,9 +7,10 @@
     "build": "biome ci . && node scripts/build.mjs",
     "test": "vitest run",
     "verify": "npm run build && node scripts/verify-extension.mjs",
-    "format": "biome check --write .",
-    "check": "biome ci .",
-    "typecheck": "tsc --noEmit"
+    "format": "biome check --write . && node scripts/check-dashes.mjs --write",
+    "check": "biome ci . && node scripts/check-dashes.mjs",
+    "typecheck": "tsc --noEmit",
+    "plugin:build": "node scripts/generate-blank-lines-plugin.mjs"
   },
   "engines": {
     "node": ">=20"

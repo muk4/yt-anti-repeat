@@ -40,6 +40,7 @@ export async function loadSettings(): Promise<Settings> {
 
 export async function saveSettings(settings: Settings): Promise<Settings> {
   const validatedSettings = validateSettings(settings);
+
   await chrome.storage.local.set({ [SETTINGS_KEY]: validatedSettings });
 
   return validatedSettings;
@@ -86,6 +87,7 @@ export async function saveBan(ban: Ban): Promise<BansByTarget> {
   await enqueueBansWrite(async () => {
     const storedValues = await chrome.storage.local.get(BANS_KEY);
     const activeBans = pruneExpiredBans(validateBans(storedValues[BANS_KEY]), ban.createdAt);
+
     nextBans = { ...activeBans, [ban.target]: ban };
     await chrome.storage.local.set({ [BANS_KEY]: nextBans });
   });
@@ -103,6 +105,7 @@ async function loadEventLog(): Promise<LogEvent[]> {
 export function appendToEventLog(event: LogEvent): Promise<void> {
   return enqueueEventLogWrite(async () => {
     const eventLog = appendEvent(await loadEventLog(), event);
+
     await chrome.storage.local.set({ [EVENT_LOG_KEY]: eventLog });
   });
 }
@@ -135,6 +138,7 @@ export async function loadSessionSkipCount(): Promise<number> {
 
 export async function recordSessionSkip(): Promise<number> {
   const skipCount = (await loadSessionSkipCount()) + 1;
+
   await chrome.storage.session.set({ [SESSION_SKIP_COUNT_KEY]: skipCount });
 
   return skipCount;

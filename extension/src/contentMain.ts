@@ -287,6 +287,7 @@ window.addEventListener("message", (event) => {
   }
 
   const result = runPlayerCommand(message);
+
   postToIsolatedWorld({ kind: "commandResult", requestId: message.requestId, result });
 });
 

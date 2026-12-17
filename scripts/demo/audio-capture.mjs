@@ -24,9 +24,11 @@ export async function startAudioCapture(page) {
 
       const stream = new MediaStream(video.captureStream().getAudioTracks());
       const recorder = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus" });
+
       window[globals.recorder] = recorder;
       recorder.ondataavailable = (event) => {
         const reader = new FileReader();
+
         reader.onloadend = () => {
           const bytes = new Uint8Array(reader.result);
           let hexChunk = "";
@@ -55,6 +57,7 @@ export async function stopAudioCapture(page, capture, outputPath) {
 
         if (!recorder) {
           resolve();
+
           return;
         }
 
