@@ -23,6 +23,9 @@ const englishPopup = {
 };
 
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
+const CURRENT_TRACK_KEY = "currentTrack";
+const BANS_KEY = "bans";
+const EVENT_LOG_KEY = "eventLog";
 const RECORD_SKIP_MESSAGE = { kind: "yt-anti-repeat:record-skip" };
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -137,7 +140,7 @@ const readExtensionId = async (browserContext) => {
 
 const openPopup = async (browserContext, extensionId) => {
   const page = await browserContext.newPage();
-  await page.setViewportSize({ width: 360, height: 440 });
+  await page.setViewportSize({ width: 360, height: 560 });
   page.on("pageerror", (error) => runtimeErrors.push(`popup: ${error.message}`));
   page.on("console", (message) => {
     if (message.type() === "error") {
@@ -318,6 +321,50 @@ const readBadgeText = (page) => page.evaluate(() => chrome.action.getBadgeText({
 
 const readStoredSkipCount = (page) => page.evaluate(async (key) => (await chrome.storage.session.get(key))[key] ?? 0, SESSION_SKIP_COUNT_KEY);
 
+const openPopupWithTrack = async (page) => {
+  await page.evaluate(
+    async ({ key, track }) => {
+      await chrome.storage.session.set({ [key]: track });
+    },
+    { key: CURRENT_TRACK_KEY, track: { videoId: "videoA", channelId: "channelA", title: "Test track" } },
+  );
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#settings-fields")?.disabled === false);
+  await page.waitForFunction(() => document.querySelector("#current-track-title")?.textContent === "Test track");
+};
+
+const assertBanFlow = async (page) => {
+  assert.equal(await page.locator("#ban-track-button").isDisabled(), true, "Ban buttons must wait for a playing track");
+
+  await openPopupWithTrack(page);
+  assert.equal(await page.locator("#ban-track-button").isDisabled(), false, "A playing track can be banned");
+  assert.equal(await page.locator("#ban-channel-button").isDisabled(), false, "The channel of a playing track can be banned");
+
+  await page.locator("#ban-track-button").click();
+  await page.waitForFunction(async (key) => Boolean((await chrome.storage.local.get(key))[key]?.videoA), BANS_KEY);
+  await page.waitForFunction(async (key) => {
+    const log = (await chrome.storage.local.get(key))[key];
+
+    return Array.isArray(log) && log.at(-1)?.type === "ban";
+  }, EVENT_LOG_KEY);
+
+  const stored = await page.evaluate(async (keys) => chrome.storage.local.get(keys), [BANS_KEY, EVENT_LOG_KEY]);
+  const ban = stored[BANS_KEY].videoA;
+
+  assert.equal(ban.scope, "track", "The track ban must be scoped to the track");
+  assert.equal(ban.target, "videoA", "The track ban must target the video id");
+  assert.ok(ban.expiresAt > ban.createdAt, "The ban must have an expiry after creation");
+  assert.deepEqual(stored[EVENT_LOG_KEY].at(-1), {
+    t: ban.createdAt,
+    type: "ban",
+    scope: "track",
+    target: "videoA",
+    expiresAt: ban.expiresAt,
+  });
+  assert.equal(await page.locator("#ban-track-button").isDisabled(), true, "The banned track button must be disabled");
+  assert.notEqual(await page.locator("#ban-status").textContent(), "", "The popup must show when the ban expires");
+};
+
 const assertBadgeShowsSkips = async (page) => {
   await recordSkips(page, 3);
   assert.equal(await readBadgeText(page), "3", "The badge must show the skips of the session");
@@ -361,6 +408,8 @@ const verifyLocale = async (braveExecutablePath, locale) => {
     await assertDefaultSettings(page);
     await assertDefaultPopupFields(page);
     await captureScreenshot(page, `popup-${locale.language}-enabled.png`);
+    await assertBanFlow(page);
+    await captureScreenshot(page, `popup-${locale.language}-banned.png`);
     await assertBadgeShowsSkips(page);
 
     await changeSettingsThroughPopup(page);

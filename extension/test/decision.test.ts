@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Decision, type EntrySource, evaluate } from "../src/core/decision";
+import { type Ban, type BansByTarget, createBan } from "../src/core/bans";
+import { type Decision, type EntrySource, type EvaluationInput, evaluate } from "../src/core/decision";
 import type { HistoryEntry } from "../src/core/listening";
 import { DEFAULT_SETTINGS, type Settings } from "../src/core/settings";
 
@@ -11,12 +12,22 @@ const entryPlayedAt = (listenTimesMs: number[], maxWatchedPercentage = 100): His
 
 const heardEntry = entryPlayedAt([NOW - DAY_MS]);
 
+const banCreatedAt = NOW - DAY_MS;
+const trackBan = createBan({ scope: "track", target: "videoA", createdAt: banCreatedAt });
+const channelBan = createBan({ scope: "channel", target: "channelA", createdAt: banCreatedAt });
+
+const bansOf = (...bans: Ban[]): BansByTarget => Object.fromEntries(bans.map((ban) => [ban.target, ban]));
+
 type EvaluationCase = {
   label: string;
   source: EntrySource;
   isLive: boolean;
   entry: HistoryEntry | undefined;
   settings: Settings;
+  bans?: Ban[];
+  videoId?: string;
+  channelId?: string;
+  now?: number;
   expected: Decision;
 };
 
@@ -149,21 +160,178 @@ const evaluationCases: EvaluationCase[] = [
     settings: { ...DEFAULT_SETTINGS, cooldownMs: 0, windowCount: 1 },
     expected: { action: "play", reason: "fresh" },
   },
+  {
+    label: "blocks a banned track that arrives on its own",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "blocks a track from a banned channel that arrives on its own",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan],
+    expected: { action: "skip", reason: "ban-channel" },
+  },
+  {
+    label: "keeps a track ban above a tile click",
+    source: "click",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "keeps a channel ban above a tile click",
+    source: "click",
+    isLive: false,
+    entry: heardEntry,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan],
+    expected: { action: "skip", reason: "ban-channel" },
+  },
+  {
+    label: "keeps a track ban above a resume",
+    source: "resumed",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "keeps a channel ban above a resume",
+    source: "resumed",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan],
+    expected: { action: "skip", reason: "ban-channel" },
+  },
+  {
+    label: "keeps a track ban above the live rule",
+    source: "autoplay",
+    isLive: true,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "keeps a track ban above the cooldown and the window limit",
+    source: "autoplay",
+    isLive: false,
+    entry: heardEntry,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "prefers the track ban over the channel ban",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan, trackBan],
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "ignores an expired track ban",
+    source: "click",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    now: trackBan.expiresAt,
+    expected: { action: "play", reason: "user-gesture" },
+  },
+  {
+    label: "ignores an expired channel ban",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan],
+    now: channelBan.expiresAt + 1,
+    expected: { action: "play", reason: "fresh" },
+  },
+  {
+    label: "keeps a track ban active a millisecond before it expires",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [trackBan],
+    now: trackBan.expiresAt - 1,
+    expected: { action: "skip", reason: "ban-track" },
+  },
+  {
+    label: "ignores a channel ban when the channel is unknown",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan],
+    channelId: "",
+    expected: { action: "play", reason: "fresh" },
+  },
+  {
+    label: "lets a track from another channel play when only that channel is banned",
+    source: "autoplay",
+    isLive: false,
+    entry: undefined,
+    settings: DEFAULT_SETTINGS,
+    bans: [channelBan],
+    videoId: "videoB",
+    channelId: "channelB",
+    expected: { action: "play", reason: "fresh" },
+  },
 ];
 
+const evaluateCase = (testCase: EvaluationCase): Decision =>
+  evaluate({
+    source: testCase.source,
+    isLive: testCase.isLive,
+    videoId: testCase.videoId ?? "videoA",
+    channelId: testCase.channelId ?? "channelA",
+    historyEntry: testCase.entry,
+    bansByTarget: bansOf(...(testCase.bans ?? [])),
+    settings: testCase.settings,
+    now: testCase.now ?? NOW,
+  });
+
+const evaluateWith = (settings: Settings, entry: HistoryEntry | undefined, overrides: Partial<EvaluationInput> = {}): Decision =>
+  evaluate({
+    source: "autoplay",
+    isLive: false,
+    videoId: "videoA",
+    channelId: "channelA",
+    historyEntry: entry,
+    bansByTarget: {},
+    settings,
+    now: NOW,
+    ...overrides,
+  });
+
 describe("evaluate", () => {
-  it.each(evaluationCases)("$label", ({ source, isLive, entry, settings, expected }) => {
-    expect(evaluate({ source, isLive, historyEntry: entry, settings, now: NOW })).toEqual(expected);
+  it.each(evaluationCases)("$label", (testCase) => {
+    expect(evaluateCase(testCase)).toEqual(testCase.expected);
   });
 
   it("treats the threshold itself as already heard", () => {
     const settings = { ...DEFAULT_SETTINGS, thresholdPercentage: 55 };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW], 55), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW], 55))).toEqual({
       action: "skip",
       reason: "cooldown",
     });
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW], 54.9), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW], 54.9))).toEqual({
       action: "play",
       reason: "fresh",
     });
@@ -172,14 +340,14 @@ describe("evaluate", () => {
   it("honours a threshold of one hundred percent", () => {
     const settings = { ...DEFAULT_SETTINGS, thresholdPercentage: 100 };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW]), settings, now: NOW }).action).toBe("skip");
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW], 99.9), settings, now: NOW }).action).toBe("play");
+    expect(evaluateWith(settings, entryPlayedAt([NOW])).action).toBe("skip");
+    expect(evaluateWith(settings, entryPlayedAt([NOW], 99.9)).action).toBe("play");
   });
 
   it("passes a listen exactly as old as the cooldown", () => {
     const settings = { ...DEFAULT_SETTINGS, cooldownMs: 2 * DAY_MS, windowCount: 5 };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW - 2 * DAY_MS]), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW - 2 * DAY_MS]))).toEqual({
       action: "play",
       reason: "fresh",
     });
@@ -188,7 +356,7 @@ describe("evaluate", () => {
   it("blocks a listen one millisecond newer than the cooldown", () => {
     const settings = { ...DEFAULT_SETTINGS, cooldownMs: 2 * DAY_MS, windowCount: 5 };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW - 2 * DAY_MS + 1]), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW - 2 * DAY_MS + 1]))).toEqual({
       action: "skip",
       reason: "cooldown",
     });
@@ -197,7 +365,7 @@ describe("evaluate", () => {
   it("counts a listen exactly at the window edge", () => {
     const settings = { ...DEFAULT_SETTINGS, cooldownMs: 0, windowMs: 14 * DAY_MS };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW - 14 * DAY_MS]), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW - 14 * DAY_MS]))).toEqual({
       action: "skip",
       reason: "window-limit",
     });
@@ -206,7 +374,7 @@ describe("evaluate", () => {
   it("drops a listen one millisecond older than the window edge", () => {
     const settings = { ...DEFAULT_SETTINGS, cooldownMs: 0, windowMs: 14 * DAY_MS };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW - 14 * DAY_MS - 1]), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW - 14 * DAY_MS - 1]))).toEqual({
       action: "play",
       reason: "fresh",
     });
@@ -215,7 +383,7 @@ describe("evaluate", () => {
   it("does not apply the time rules of a track heard below the threshold", () => {
     const settings = { ...DEFAULT_SETTINGS, cooldownMs: 30 * DAY_MS, windowCount: 1 };
 
-    expect(evaluate({ source: "autoplay", isLive: false, historyEntry: entryPlayedAt([NOW], 1), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW], 1))).toEqual({
       action: "play",
       reason: "fresh",
     });
@@ -224,7 +392,7 @@ describe("evaluate", () => {
   it("does not judge a live stream by the repeat rules", () => {
     const settings = { ...DEFAULT_SETTINGS, cooldownMs: 30 * DAY_MS, windowCount: 1, windowMs: 30 * DAY_MS };
 
-    expect(evaluate({ source: "autoplay", isLive: true, historyEntry: entryPlayedAt([NOW]), settings, now: NOW })).toEqual({
+    expect(evaluateWith(settings, entryPlayedAt([NOW]), { isLive: true })).toEqual({
       action: "play",
       reason: "live",
     });
