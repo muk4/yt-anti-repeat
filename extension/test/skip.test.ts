@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  canRunRelatedRescue,
   firstAllowedQueueRow,
   firstAllowedRelatedCandidate,
-  planSkipStep,
+  planQueueStep,
+  planRelatedRescue,
   type QueueRow,
+  type QueueSkipInput,
   type RelatedCandidate,
-  type SkipPlanInput,
+  type RelatedRescueInput,
 } from "../src/core/skip";
 
 const queueRows: QueueRow[] = [
@@ -30,13 +33,20 @@ function recordEvaluations(evaluated: string[], evaluate: (videoId: string) => b
   };
 }
 
-function planInput(overrides: Partial<SkipPlanInput> = {}): SkipPlanInput {
+function queueInput(overrides: Partial<QueueSkipInput> = {}): QueueSkipInput {
   return {
     rows: [],
-    relatedCandidates,
     currentVideoId: "currentTrack",
     attemptsUsed: 0,
     maxSkipAttempts: 3,
+    isAllowed,
+    ...overrides,
+  };
+}
+
+function rescueInput(overrides: Partial<RelatedRescueInput> = {}): RelatedRescueInput {
+  return {
+    relatedCandidates,
     hasUsedRelatedRescue: false,
     isAllowed,
     ...overrides,
@@ -116,19 +126,22 @@ describe("firstAllowedRelatedCandidate", () => {
   });
 });
 
-describe("planSkipStep", () => {
-  it("jumps to the queue panel when an allowed row exists, without evaluating related candidates", () => {
+describe("canRunRelatedRescue", () => {
+  it.each([
+    { label: "before the attempts are exhausted", attemptsUsed: 0, maxSkipAttempts: 3, hasUsedRelatedRescue: false, expected: false },
+    { label: "at the last attempt", attemptsUsed: 2, maxSkipAttempts: 3, hasUsedRelatedRescue: false, expected: false },
+    { label: "after the attempts are exhausted", attemptsUsed: 3, maxSkipAttempts: 3, hasUsedRelatedRescue: false, expected: true },
+    { label: "after the rescue was already used", attemptsUsed: 3, maxSkipAttempts: 3, hasUsedRelatedRescue: true, expected: false },
+  ])("returns $expected $label", ({ attemptsUsed, maxSkipAttempts, hasUsedRelatedRescue, expected }) => {
+    expect(canRunRelatedRescue({ attemptsUsed, maxSkipAttempts, hasUsedRelatedRescue })).toBe(expected);
+  });
+});
+
+describe("planQueueStep", () => {
+  it("jumps to the queue panel when an allowed row exists", () => {
     const evaluated: string[] = [];
 
-    expect(
-      planSkipStep(
-        planInput({
-          rows: queueRows,
-          attemptsUsed: 3,
-          isAllowed: recordEvaluations(evaluated, isAllowed),
-        }),
-      ),
-    ).toEqual({
+    expect(planQueueStep(queueInput({ rows: queueRows, attemptsUsed: 3, isAllowed: recordEvaluations(evaluated, isAllowed) }))).toEqual({
       kind: "panel",
       row: { index: 3, videoId: "allowedTrack" },
     });
@@ -139,66 +152,45 @@ describe("planSkipStep", () => {
     { label: "before the first attempt", attemptsUsed: 0, maxSkipAttempts: 3 },
     { label: "before the last attempt", attemptsUsed: 2, maxSkipAttempts: 3 },
     { label: "with a single allowed attempt", attemptsUsed: 0, maxSkipAttempts: 1 },
-  ])("clicks next $label, without evaluating related candidates", ({ attemptsUsed, maxSkipAttempts }) => {
-    const evaluated: string[] = [];
-
-    expect(
-      planSkipStep(
-        planInput({
-          attemptsUsed,
-          maxSkipAttempts,
-          isAllowed: recordEvaluations(evaluated, () => true),
-        }),
-      ),
-    ).toEqual({ kind: "next" });
-    expect(evaluated).toEqual([]);
-  });
-});
-
-describe("planSkipStep related rescue", () => {
-  it("rescues through the first allowed related candidate after the configured attempts", () => {
-    const evaluated: string[] = [];
-
-    expect(
-      planSkipStep(
-        planInput({
-          attemptsUsed: 3,
-          isAllowed: recordEvaluations(evaluated, isAllowed),
-        }),
-      ),
-    ).toEqual({ kind: "related", candidate: { videoId: "allowedRelated" } });
-    expect(evaluated).toEqual(["blockedRelated", "allowedRelated"]);
-  });
-
-  it("refuses a second rescue pass after the rescue was already used", () => {
-    const evaluated: string[] = [];
-
-    expect(
-      planSkipStep(
-        planInput({
-          attemptsUsed: 3,
-          hasUsedRelatedRescue: true,
-          isAllowed: recordEvaluations(evaluated, () => true),
-        }),
-      ),
-    ).toEqual({ kind: "exhausted" });
-    expect(evaluated).toEqual([]);
+  ])("clicks next $label", ({ attemptsUsed, maxSkipAttempts }) => {
+    expect(planQueueStep(queueInput({ attemptsUsed, maxSkipAttempts, isAllowed: () => false }))).toEqual({ kind: "next" });
   });
 
   it.each([
     { label: "after the configured attempts", attemptsUsed: 3, maxSkipAttempts: 3 },
     { label: "after a single configured attempt", attemptsUsed: 1, maxSkipAttempts: 1 },
     { label: "with no queue and no attempts left", attemptsUsed: 10, maxSkipAttempts: 3 },
-  ])("ends exhausted $label when no related candidate passes", ({ attemptsUsed, maxSkipAttempts }) => {
-    expect(
-      planSkipStep(
-        planInput({
-          rows: queueRows,
-          attemptsUsed,
-          maxSkipAttempts,
-          isAllowed: () => false,
-        }),
-      ),
-    ).toEqual({ kind: "exhausted" });
+  ])("ends exhausted $label", ({ attemptsUsed, maxSkipAttempts }) => {
+    expect(planQueueStep(queueInput({ rows: queueRows, attemptsUsed, maxSkipAttempts, isAllowed: () => false }))).toEqual({
+      kind: "exhausted",
+    });
+  });
+});
+
+describe("planRelatedRescue", () => {
+  it("rescues through the first allowed related candidate", () => {
+    const evaluated: string[] = [];
+
+    expect(planRelatedRescue(rescueInput({ isAllowed: recordEvaluations(evaluated, isAllowed) }))).toEqual({
+      kind: "related",
+      candidate: { videoId: "allowedRelated" },
+    });
+    expect(evaluated).toEqual(["blockedRelated", "allowedRelated"]);
+  });
+
+  it("refuses a second rescue pass after the rescue was already used", () => {
+    const evaluated: string[] = [];
+
+    expect(planRelatedRescue(rescueInput({ hasUsedRelatedRescue: true, isAllowed: recordEvaluations(evaluated, () => true) }))).toEqual({
+      kind: "exhausted",
+    });
+    expect(evaluated).toEqual([]);
+  });
+
+  it("returns exhausted after evaluating every related candidate once when none is allowed", () => {
+    const evaluated: string[] = [];
+
+    expect(planRelatedRescue(rescueInput({ isAllowed: recordEvaluations(evaluated, () => false) }))).toEqual({ kind: "exhausted" });
+    expect(evaluated).toEqual(["blockedRelated", "allowedRelated", "laterRelated"]);
   });
 });

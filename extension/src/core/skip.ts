@@ -7,19 +7,25 @@ export type RelatedCandidate = {
   videoId: string;
 };
 
-export type SkipPlan = { kind: "panel"; row: QueueRow } | { kind: "next" } | { kind: "related"; candidate: RelatedCandidate } | { kind: "exhausted" };
+export type QueueSkipPlan = { kind: "panel"; row: QueueRow } | { kind: "next" } | { kind: "exhausted" };
 
-export type SkipPlanInput = {
+export type RelatedRescuePlan = { kind: "related"; candidate: RelatedCandidate } | { kind: "exhausted" };
+
+export type QueueSkipInput = {
   rows: QueueRow[];
-  relatedCandidates: RelatedCandidate[];
   currentVideoId: string;
   attemptsUsed: number;
   maxSkipAttempts: number;
+  isAllowed: (videoId: string) => boolean;
+};
+
+export type RelatedRescueInput = {
+  relatedCandidates: RelatedCandidate[];
   hasUsedRelatedRescue: boolean;
   isAllowed: (videoId: string) => boolean;
 };
 
-type RelatedRescueState = Pick<SkipPlanInput, "attemptsUsed" | "maxSkipAttempts" | "hasUsedRelatedRescue">;
+type RelatedRescueState = Pick<QueueSkipInput, "attemptsUsed" | "maxSkipAttempts"> & Pick<RelatedRescueInput, "hasUsedRelatedRescue">;
 
 export function firstAllowedQueueRow(rows: QueueRow[], currentVideoId: string, isAllowed: (videoId: string) => boolean): QueueRow | undefined {
   const currentRow = rows.find((row) => row.videoId === currentVideoId);
@@ -39,15 +45,7 @@ export function canRunRelatedRescue({ attemptsUsed, maxSkipAttempts, hasUsedRela
   return attemptsUsed >= maxSkipAttempts && !hasUsedRelatedRescue;
 }
 
-export function planSkipStep({
-  rows,
-  relatedCandidates,
-  currentVideoId,
-  attemptsUsed,
-  maxSkipAttempts,
-  hasUsedRelatedRescue,
-  isAllowed,
-}: SkipPlanInput): SkipPlan {
+export function planQueueStep({ rows, currentVideoId, attemptsUsed, maxSkipAttempts, isAllowed }: QueueSkipInput): QueueSkipPlan {
   const allowedRow = firstAllowedQueueRow(rows, currentVideoId, isAllowed);
 
   if (allowedRow !== undefined) {
@@ -58,7 +56,11 @@ export function planSkipStep({
     return { kind: "next" };
   }
 
-  if (!canRunRelatedRescue({ attemptsUsed, maxSkipAttempts, hasUsedRelatedRescue })) {
+  return { kind: "exhausted" };
+}
+
+export function planRelatedRescue({ relatedCandidates, hasUsedRelatedRescue, isAllowed }: RelatedRescueInput): RelatedRescuePlan {
+  if (hasUsedRelatedRescue) {
     return { kind: "exhausted" };
   }
 
