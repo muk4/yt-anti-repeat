@@ -55,24 +55,6 @@
       .error[hidden] {
         display: none;
       }
-      .track-title {
-        margin: 12px 0 6px;
-        color: #333;
-        font-weight: 600;
-      }
-      .ban-buttons {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .ban-buttons button {
-        padding: 6px 8px;
-        font: inherit;
-        cursor: pointer;
-      }
-      .ban-status {
-        color: #b45309;
-      }
     </style>
   </head>
   <body>
@@ -81,14 +63,6 @@
       <span data-i18n="enabledToggleLabel">Skip repeats on YouTube</span>
     </label>
     <p id="enabled-status" data-i18n="statusLoading">Loading...</p>
-    <section>
-      <p id="current-track-title" class="track-title" data-i18n="noTrackPlaying">Nothing playing</p>
-      <div class="ban-buttons">
-        <button id="ban-track-button" type="button" data-i18n="banTrackButton" disabled>Never play this track</button>
-        <button id="ban-channel-button" type="button" data-i18n="banChannelButton" disabled>Never play this channel</button>
-      </div>
-      <p id="ban-status" class="ban-status" hidden></p>
-    </section>
     <fieldset id="settings-fields" disabled>
       <div class="field">
         <label for="threshold-input" data-i18n="thresholdLabel">Listening threshold</label>

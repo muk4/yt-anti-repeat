@@ -26,8 +26,8 @@ Repeat rules running locally on the YouTube page, matched to what the user actua
 
 ## Capabilities and Constraints
 
-- Current: TypeScript with an explicit build step to `extension/dist/`, referenced by `manifest.json`. A MAIN-world and an isolated content script run on YouTube: they recognise entering a video together with the entry source, accumulate the furthest watched position, and pause and skip a track that the cooldown or the window limit blocks after it was heard up to the threshold. Live streams and premieres are never judged by the repeat rules. Bans on a track or a channel, set from the popup for the currently playing track, take precedence over gestures, resume and the rules, and expire after 6 calendar months. The listening history, bans and the event log live in `chrome.storage.local`, and the badge counts the skips of the browser session. The popup edits the master toggle, the listening threshold, the cooldown and the window limit in h/d/w/mo units, and the attempt count; every change is validated and logged as a `settings` event with the changed fields.
-- Not yet: the related-sidebar rescue, and statistics. Waiting for their tickets.
+- Current: TypeScript with an explicit build step to `extension/dist/`, referenced by `manifest.json`. A MAIN-world and an isolated content script run on YouTube: they recognise entering a video together with the entry source, accumulate the furthest watched position, and pause and skip a track that the cooldown or the window limit blocks after it was heard up to the threshold. Live streams and premieres are never judged by the repeat rules. The listening history and the event log live in `chrome.storage.local`, and the badge counts the skips of the browser session. The popup edits the master toggle, the listening threshold, the cooldown and the window limit in h/d/w/mo units, and the attempt count; every change is validated and logged as a `settings` event with the changed fields.
+- Not yet: bans, the related-sidebar rescue, and statistics. Waiting for their tickets.
 - Stack: TypeScript, esbuild, Vitest; no framework and no runtime dependencies.
 
 ## Brand Commitments

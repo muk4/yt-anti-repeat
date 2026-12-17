@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createBan } from "../src/core/bans";
 import {
   appendEvent,
   attemptEvent,
-  banEvent,
   decisionEvent,
   exhaustedEvent,
   isLogEvent,
@@ -63,18 +61,6 @@ describe("log event builders", () => {
       type: "exhausted",
       videoId: "videoA",
       candidatesChecked: 7,
-    });
-  });
-
-  it.each(["track", "channel"] as const)("builds a %s ban entry with its expiry", (scope) => {
-    const ban = createBan({ scope, target: "targetA", createdAt: 6000 });
-
-    expect(banEvent({ now: 6000, ban })).toEqual({
-      t: 6000,
-      type: "ban",
-      scope,
-      target: "targetA",
-      expiresAt: ban.expiresAt,
     });
   });
 

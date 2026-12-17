@@ -1,4 +1,3 @@
-import { type BansByTarget, findActiveBan } from "./bans";
 import type { HistoryEntry } from "./listening";
 import type { Settings } from "./settings";
 
@@ -11,10 +10,7 @@ export type Decision = { action: "play" | "skip"; reason: DecisionReason };
 export type EvaluationInput = {
   source: EntrySource;
   isLive: boolean;
-  videoId: string;
-  channelId: string;
   historyEntry: HistoryEntry | undefined;
-  bansByTarget: BansByTarget;
   settings: Settings;
   now: number;
 };
@@ -29,13 +25,7 @@ const countListensInWindow = (historyEntry: HistoryEntry, now: number, windowMs:
 
 const hasHeardEnough = (historyEntry: HistoryEntry, thresholdPercentage: number): boolean => historyEntry.maxWatchedPercentage >= thresholdPercentage;
 
-export const evaluate = ({ source, isLive, videoId, channelId, historyEntry, bansByTarget, settings, now }: EvaluationInput): Decision => {
-  const ban = findActiveBan({ bansByTarget, videoId, channelId, now });
-
-  if (ban !== undefined) {
-    return { action: "skip", reason: ban.scope === "track" ? "ban-track" : "ban-channel" };
-  }
-
+export const evaluate = ({ source, isLive, historyEntry, settings, now }: EvaluationInput): Decision => {
   if (source === "click") {
     return { action: "play", reason: "user-gesture" };
   }
