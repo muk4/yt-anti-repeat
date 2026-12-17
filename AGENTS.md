@@ -24,7 +24,7 @@ This also applies to CSS, HTML and config files (`tsconfig.json`, `package.json`
 
 ### No en or em dashes
 
-Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review replies, issues, commit messages or other text outside the repository. Use a plain hyphen (-) instead. Repository files are checked and fixed automatically by `npm run check` and `npm run format`, excluding the `.agents/` and `.opencode/` tooling directories.
+Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, issues, commit messages or other text outside the repository. Use a plain hyphen (-) instead. Repository files are checked and fixed automatically by `npm run check` and `npm run format`, excluding the `.agents/` and `.opencode/` tooling directories.
 
 ### Naming
 
@@ -78,12 +78,16 @@ Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review r
 - Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
 - GitHub Actions runs those same checks on every push and pull request, plus `npm run verify` after installing Brave on the runner.
 
+### Code review
+
+Before pushing changes to a PR, run the code review process in subagents. Detailed rules are in `REVIEW.md`.
+
 ### Language
 
 - The interface is localizable in English and Polish, with English as the fallback; the language follows the browser, never a setting.
 - Every user-visible string goes into both `extension/_locales/en/messages.json` and `extension/_locales/pl/messages.json`; markup binds it with `data-i18n="key"`, and scripts read it through `translate` from `extension/src/shared/i18n.ts`.
 - No user-visible text lives in script files; the popup markup may carry the English text as a startup fallback, and it must match the English locale entry. The two locale files always have the same keys with non-empty values.
-- Everything else is in English: repository documentation, issue and PR titles and bodies, review replies, comments and commit messages.
+- Everything else is in English: repository documentation, issue and PR titles and bodies, comments and commit messages.
 
 ### Concise descriptions
 

@@ -29,8 +29,7 @@ const PLAY_BUTTON_SELECTOR = ".ytp-play-button, .ytp-large-play-button";
 const QUEUE_ROW_SELECTOR = "ytd-playlist-panel-video-renderer";
 const QUEUE_ROW_LINK_SELECTOR = "a#wc-endpoint, a[href*='v=']";
 const NEXT_BUTTON_SELECTOR = ".ytp-next-button";
-const RELATED_SIDEBAR_SELECTOR = "#related, ytd-watch-next-secondary-results-renderer";
-const RELATED_LINK_SELECTOR = "a[href*='/watch']";
+const RELATED_LINK_SELECTOR = "#related a[href*='/watch'], ytd-watch-next-secondary-results-renderer a[href*='/watch']";
 
 const startedAtDocumentStart = document.readyState === "loading";
 let clickedVideoId: string | undefined;
@@ -217,16 +216,17 @@ function readQueueRows(): QueueRow[] {
 }
 
 function readRelatedLinks(): HTMLAnchorElement[] {
-  return [...document.querySelectorAll<HTMLAnchorElement>(`${RELATED_SIDEBAR_SELECTOR} ${RELATED_LINK_SELECTOR}`)];
+  return [...document.querySelectorAll<HTMLAnchorElement>(RELATED_LINK_SELECTOR)];
 }
 
 function readRelatedCandidates(): RelatedCandidate[] {
+  const currentVideoId = parseVideoId(location.href);
   const seenVideoIds = new Set<string>();
 
   return readRelatedLinks().flatMap((link) => {
     const videoId = parseVideoId(link.href);
 
-    if (videoId === undefined || seenVideoIds.has(videoId)) {
+    if (videoId === undefined || videoId === currentVideoId || seenVideoIds.has(videoId)) {
       return [];
     }
 

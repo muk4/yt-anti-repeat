@@ -1,9 +1,9 @@
 import { type BansByTarget, findActiveBan, validateBans } from "./core/bans";
 import { type Decision, type EntrySource, evaluate } from "./core/decision";
-import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, skipEvent } from "./core/eventLog";
+import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, type SkipVia, skipEvent } from "./core/eventLog";
 import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./core/listening";
 import { type Settings, validateSettings } from "./core/settings";
-import { planSkipStep, type QueueRow, type RelatedCandidate } from "./core/skip";
+import { canRunRelatedRescue, planSkipStep, type QueueRow, type RelatedCandidate } from "./core/skip";
 import { RECORD_SKIP_MESSAGE } from "./shared/badge";
 import { requestBans } from "./shared/bansMessages";
 import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
@@ -16,7 +16,8 @@ const PROGRESS_LOG_INTERVAL_MS = 15000;
 const COMMAND_TIMEOUT_MS = 3000;
 const NAVIGATION_TIMEOUT_MS = 8000;
 const QUEUE_READ_TIMEOUT_MS = 2500;
-const QUEUE_READ_INTERVAL_MS = 250;
+const RELATED_READ_TIMEOUT_MS = 2500;
+const LIST_READ_INTERVAL_MS = 250;
 
 type TrackListening = {
   videoId: string;
@@ -223,7 +224,7 @@ async function readQueueRowsWhenReady(run: SkipRun, sequence: number): Promise<Q
       return rows;
     }
 
-    await wait(QUEUE_READ_INTERVAL_MS);
+    await wait(LIST_READ_INTERVAL_MS);
   }
 }
 
@@ -243,6 +244,20 @@ async function readRelatedCandidates(): Promise<RelatedCandidate[]> {
   const result = await sendCommand({ command: "readRelated" });
 
   return result?.command === "readRelated" ? result.candidates : [];
+}
+
+async function readRelatedCandidatesWhenReady(run: SkipRun, sequence: number): Promise<RelatedCandidate[]> {
+  const deadline = Date.now() + RELATED_READ_TIMEOUT_MS;
+
+  while (true) {
+    const candidates = await readRelatedCandidates();
+
+    if (candidates.length > 0 || Date.now() >= deadline || !isRunActive(run, sequence)) {
+      return candidates;
+    }
+
+    await wait(LIST_READ_INTERVAL_MS);
+  }
 }
 
 async function clickRelatedCandidate(videoId: string): Promise<boolean> {
@@ -333,9 +348,7 @@ function evaluateCandidate(videoId: string, currentSettings: Settings): Decision
   return evaluateTrack({ source: "unknown", videoId, channelId: "", isLive: false, settings: currentSettings, now: Date.now() });
 }
 
-async function jumpToQueueRow(videoId: string, row: QueueRow, run: SkipRun, sequence: number) {
-  const isClicked = await clickQueueRow(row.index);
-
+function finishJump(videoId: string, targetVideoId: string, via: SkipVia, isClicked: boolean, run: SkipRun, sequence: number) {
   if (!isRunActive(run, sequence)) {
     return;
   }
@@ -346,29 +359,22 @@ async function jumpToQueueRow(videoId: string, row: QueueRow, run: SkipRun, sequ
     return;
   }
 
-  appendLog(skipEvent({ now: Date.now(), from: videoId, to: row.videoId, via: "panel-index", attempt: run.attemptsUsed + 1 }));
+  appendLog(skipEvent({ now: Date.now(), from: videoId, to: targetVideoId, via, attempt: run.attemptsUsed + 1 }));
   recordSkipOnBadge();
   blockedVideoId = undefined;
   scheduleExhaustion(videoId);
 }
 
+async function jumpToQueueRow(videoId: string, row: QueueRow, run: SkipRun, sequence: number) {
+  const isClicked = await clickQueueRow(row.index);
+
+  finishJump(videoId, row.videoId, "panel-index", isClicked, run, sequence);
+}
+
 async function jumpToRelatedCandidate(videoId: string, candidate: RelatedCandidate, run: SkipRun, sequence: number) {
   const isClicked = await clickRelatedCandidate(candidate.videoId);
 
-  if (!isRunActive(run, sequence)) {
-    return;
-  }
-
-  if (!isClicked) {
-    finishExhausted(videoId);
-
-    return;
-  }
-
-  appendLog(skipEvent({ now: Date.now(), from: videoId, to: candidate.videoId, via: "related", attempt: run.attemptsUsed + 1 }));
-  recordSkipOnBadge();
-  blockedVideoId = undefined;
-  scheduleExhaustion(videoId);
+  finishJump(videoId, candidate.videoId, "related", isClicked, run, sequence);
 }
 
 async function clickNextAndWait(videoId: string, run: SkipRun, sequence: number) {
@@ -413,8 +419,12 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
     return evaluateCandidate(candidateVideoId, currentSettings).action === "play";
   }
 
-  const shouldReadRelated = run.attemptsUsed >= currentSettings.maxSkipAttempts && !run.hasUsedRelatedRescue;
-  const relatedCandidates = shouldReadRelated ? await readRelatedCandidates() : [];
+  const canReadRelated = canRunRelatedRescue({
+    attemptsUsed: run.attemptsUsed,
+    maxSkipAttempts: currentSettings.maxSkipAttempts,
+    hasUsedRelatedRescue: run.hasUsedRelatedRescue,
+  });
+  const relatedCandidates = canReadRelated ? await readRelatedCandidatesWhenReady(run, sequence) : [];
 
   if (!isRunActive(run, sequence)) {
     return;
@@ -426,6 +436,7 @@ async function startSkip(videoId: string, sequence: number, currentSettings: Set
     currentVideoId: videoId,
     attemptsUsed: run.attemptsUsed,
     maxSkipAttempts: currentSettings.maxSkipAttempts,
+    hasUsedRelatedRescue: run.hasUsedRelatedRescue,
     isAllowed,
   });
 

@@ -15,8 +15,11 @@ export type SkipPlanInput = {
   currentVideoId: string;
   attemptsUsed: number;
   maxSkipAttempts: number;
+  hasUsedRelatedRescue: boolean;
   isAllowed: (videoId: string) => boolean;
 };
+
+type RelatedRescueState = Pick<SkipPlanInput, "attemptsUsed" | "maxSkipAttempts" | "hasUsedRelatedRescue">;
 
 export function firstAllowedQueueRow(rows: QueueRow[], currentVideoId: string, isAllowed: (videoId: string) => boolean): QueueRow | undefined {
   const currentRow = rows.find((row) => row.videoId === currentVideoId);
@@ -32,7 +35,19 @@ export function firstAllowedRelatedCandidate(candidates: RelatedCandidate[], isA
   return candidates.find((candidate) => isAllowed(candidate.videoId));
 }
 
-export function planSkipStep({ rows, relatedCandidates, currentVideoId, attemptsUsed, maxSkipAttempts, isAllowed }: SkipPlanInput): SkipPlan {
+export function canRunRelatedRescue({ attemptsUsed, maxSkipAttempts, hasUsedRelatedRescue }: RelatedRescueState): boolean {
+  return attemptsUsed >= maxSkipAttempts && !hasUsedRelatedRescue;
+}
+
+export function planSkipStep({
+  rows,
+  relatedCandidates,
+  currentVideoId,
+  attemptsUsed,
+  maxSkipAttempts,
+  hasUsedRelatedRescue,
+  isAllowed,
+}: SkipPlanInput): SkipPlan {
   const allowedRow = firstAllowedQueueRow(rows, currentVideoId, isAllowed);
 
   if (allowedRow !== undefined) {
@@ -41,6 +56,10 @@ export function planSkipStep({ rows, relatedCandidates, currentVideoId, attempts
 
   if (attemptsUsed < maxSkipAttempts) {
     return { kind: "next" };
+  }
+
+  if (!canRunRelatedRescue({ attemptsUsed, maxSkipAttempts, hasUsedRelatedRescue })) {
+    return { kind: "exhausted" };
   }
 
   const allowedCandidate = firstAllowedRelatedCandidate(relatedCandidates, isAllowed);
