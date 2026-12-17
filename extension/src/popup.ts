@@ -1,10 +1,8 @@
-import { activeBanForTarget, type Ban, type BanScope, type BansByTarget, createBan } from "./core/bans";
 import { fromMilliseconds, isDurationUnit, toMilliseconds } from "./core/duration";
-import { banEvent, settingsEvent } from "./core/eventLog";
+import { settingsEvent } from "./core/eventLog";
 import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
-import type { CurrentTrack } from "./shared/currentTrack";
 import { translate, translateDocument } from "./shared/i18n";
-import { appendToEventLog, createWriteQueue, loadBans, loadCurrentTrack, loadSettings, saveBan, saveSettings } from "./shared/storage";
+import { appendToEventLog, createWriteQueue, loadSettings, saveSettings } from "./shared/storage";
 
 type NumberField = {
   setting: NumberSetting;
@@ -34,10 +32,6 @@ const queryRequired = <ElementType extends Element>(selector: string): ElementTy
 const enabledToggle = queryRequired<HTMLInputElement>("#enabled-toggle");
 const enabledStatus = queryRequired<HTMLParagraphElement>("#enabled-status");
 const settingsFields = queryRequired<HTMLFieldSetElement>("#settings-fields");
-const trackTitle = queryRequired<HTMLParagraphElement>("#current-track-title");
-const banTrackButton = queryRequired<HTMLButtonElement>("#ban-track-button");
-const banChannelButton = queryRequired<HTMLButtonElement>("#ban-channel-button");
-const banStatus = queryRequired<HTMLParagraphElement>("#ban-status");
 
 const thresholdField: NumberField = {
   setting: "thresholdPercentage",
@@ -81,58 +75,10 @@ const durationFields = [cooldownField, windowLengthField];
 const enqueueSettingsWrite = createWriteQueue();
 
 let settings: Settings | undefined;
-let bansByTarget: BansByTarget = {};
-let currentTrack: CurrentTrack | undefined;
 
 const renderEnabledState = (currentSettings: Settings) => {
   enabledToggle.checked = currentSettings.enabled;
   enabledStatus.textContent = translate(currentSettings.enabled ? "statusEnabled" : "statusDisabled");
-};
-
-const formatExpiryDate = (expiresAt: number): string => new Date(expiresAt).toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: "medium" });
-
-const renderBanStatus = (blockingBan: Ban | undefined) => {
-  banStatus.hidden = blockingBan === undefined;
-
-  if (blockingBan !== undefined) {
-    banStatus.textContent = translate("bannedUntil", formatExpiryDate(blockingBan.expiresAt));
-  }
-};
-
-const renderCurrentTrack = () => {
-  const track = currentTrack;
-
-  if (!track) {
-    trackTitle.textContent = translate("noTrackPlaying");
-    banTrackButton.disabled = true;
-    banChannelButton.disabled = true;
-    renderBanStatus(undefined);
-    return;
-  }
-
-  const now = Date.now();
-  const trackBan = activeBanForTarget(bansByTarget, track.videoId, now);
-  const channelBan = track.channelId === "" ? undefined : activeBanForTarget(bansByTarget, track.channelId, now);
-
-  trackTitle.textContent = track.title || track.videoId;
-  banTrackButton.disabled = trackBan !== undefined;
-  banChannelButton.disabled = track.channelId === "" || channelBan !== undefined;
-  renderBanStatus(trackBan ?? channelBan);
-};
-
-const banCurrentTarget = async (scope: BanScope) => {
-  const track = currentTrack;
-  const target = scope === "track" ? track?.videoId : track?.channelId;
-
-  if (target === undefined || target === "") {
-    return;
-  }
-
-  const now = Date.now();
-  const ban = createBan({ scope, target, createdAt: now });
-  bansByTarget = await saveBan(ban);
-  await appendToEventLog(banEvent({ now, ban }));
-  renderCurrentTrack();
 };
 
 const renderFieldError = (input: HTMLInputElement, error: HTMLElement, isValid: boolean) => {
@@ -149,7 +95,7 @@ const applySettingsField = <Field extends keyof Settings>(field: Field, value: S
     }
 
     settings = await saveSettings({ ...currentSettings, [field]: value });
-    await appendToEventLog(settingsEvent({ now: Date.now(), changed: settingsChange(field, value) }));
+    appendToEventLog(settingsEvent({ now: Date.now(), changed: settingsChange(field, value) }));
   });
 };
 
@@ -219,14 +165,6 @@ enabledToggle.addEventListener("change", () => {
   applySettingsField("enabled", isEnabled);
 });
 
-banTrackButton.addEventListener("click", () => {
-  void banCurrentTarget("track");
-});
-
-banChannelButton.addEventListener("click", () => {
-  void banCurrentTarget("channel");
-});
-
 for (const field of numberFields) {
   field.input.addEventListener("change", () => handleNumberFieldChange(field));
 }
@@ -236,16 +174,9 @@ for (const field of durationFields) {
   field.unitSelect.addEventListener("change", () => handleDurationFieldChange(field));
 }
 
-const loadPopup = async () => {
-  const loadedSettings = await loadSettings();
-
+loadSettings().then((loadedSettings) => {
   settings = loadedSettings;
   renderEnabledState(loadedSettings);
   renderSettings(loadedSettings);
   enabledToggle.disabled = false;
-  bansByTarget = await loadBans(Date.now());
-  currentTrack = await loadCurrentTrack();
-  renderCurrentTrack();
-};
-
-void loadPopup();
+});

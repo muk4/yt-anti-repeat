@@ -17,7 +17,6 @@ export type CommandResult =
 export type WatchEntry = {
   videoId: string;
   channelId: string;
-  title: string;
   source: EntrySource;
   startSeconds: number;
   isLive: boolean;
@@ -123,7 +122,6 @@ const readCommandResult = (payload: Record<string, unknown>): MainToIsolated | u
 const isWatchEntryFields = (payload: Record<string, unknown>): payload is WatchEntry =>
   typeof payload.videoId === "string" &&
   typeof payload.channelId === "string" &&
-  typeof payload.title === "string" &&
   isEntrySource(payload.source) &&
   typeof payload.startSeconds === "number" &&
   Number.isFinite(payload.startSeconds) &&
@@ -138,7 +136,6 @@ const readWatchEntered = (payload: Record<string, unknown>): MainToIsolated | un
     kind: "watchEntered",
     videoId: payload.videoId,
     channelId: payload.channelId,
-    title: payload.title,
     source: payload.source,
     startSeconds: payload.startSeconds,
     isLive: payload.isLive,
