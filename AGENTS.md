@@ -95,6 +95,15 @@ The formatter (Biome) does not add blank lines, so follow these rules yourself:
 - No user-visible text lives in script files; the popup markup may carry the English text as a startup fallback, and it must match the English locale entry. The two locale files always have the same keys with non-empty values.
 - Everything else is in English: repository documentation, issue and PR titles and bodies, review replies, comments and commit messages.
 
+### Concise descriptions
+
+Covers PRs, comments, issues, commits, docs.
+
+- Include only what the diff, tests, issue or attached media cannot show: the decision, deviation from spec, non-obvious risk, verification result, link to evidence.
+- Never restate code, acceptance criteria or the work process. Verification is one line (commands, pass/fail); evidence is a link or the key field, not a dump.
+- Default: PR in 1-3 sentences, demo comment as link + 1-2 lines of outcome. Specs, ADRs and playbooks may be longer, but every line must be a requirement or instruction.
+- Test: if removing a sentence loses no information, remove it.
+
 ## Agent skills
 
 ### Issue tracker
