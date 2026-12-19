@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { Decision, DecisionReason } from "../src/core/decision";
 import {
-  aggregateTrackStats,
-  type DailyStat,
+  aggregateTrackStatistics,
+  type DailyTrackStatistics,
   dayFromTimestamp,
   recordAttempt,
   recordDecision,
   recordListening,
-  reduceTrackStats,
-  type TrackStats,
-  validateDailyStats,
+  reduceTrackStatistics,
+  type TrackStatistics,
+  validateDailyStatistics,
 } from "../src/core/statistics";
 
-const EMPTY_TRACK_STATS: TrackStats = {
+const EMPTY_TRACK_STATISTICS: TrackStatistics = {
   videoId: "videoA",
   title: "",
   attempts: 0,
@@ -23,7 +23,7 @@ const EMPTY_TRACK_STATS: TrackStats = {
   days: [],
 };
 
-function dailyStat(overrides: Partial<DailyStat> = {}): DailyStat {
+function dailyTrackStatistics(overrides: Partial<DailyTrackStatistics> = {}): DailyTrackStatistics {
   return {
     videoId: "videoA",
     title: "",
@@ -52,7 +52,7 @@ describe("recordAttempt", () => {
   it("creates the first daily record with one attempt and the full title", () => {
     expect(recordAttempt({}, { videoId: "videoA", day: "2026-12-17", title: "Full track title" })).toEqual({
       videoA: {
-        "2026-12-17": dailyStat({ title: "Full track title", attempts: 1 }),
+        "2026-12-17": dailyTrackStatistics({ title: "Full track title", attempts: 1 }),
       },
     });
   });
@@ -67,10 +67,10 @@ describe("recordAttempt", () => {
   it("increments attempts on the same record without duplicating the day", () => {
     const first = recordAttempt({}, { videoId: "videoA", day: "2026-12-17" });
     const second = recordAttempt(first, { videoId: "videoA", day: "2026-12-17" });
-    const dayStats = second.videoA;
+    const statisticsByDay = second.videoA;
 
-    expect(Object.keys(dayStats ?? {})).toEqual(["2026-12-17"]);
-    expect(dayStats?.["2026-12-17"]?.attempts).toBe(2);
+    expect(Object.keys(statisticsByDay ?? {})).toEqual(["2026-12-17"]);
+    expect(statisticsByDay?.["2026-12-17"]?.attempts).toBe(2);
   });
 
   it("keeps separate records for another day and another track", () => {
@@ -102,9 +102,9 @@ describe("recordDecision", () => {
   ] satisfies { label: string; decision: Decision; played: number; blocked: Partial<Record<DecisionReason, number>> }[])(
     "records $label on that day",
     ({ decision, played, blocked }) => {
-      const dailyStats = recordDecision({}, { videoId: "videoA", day: "2026-12-17", decision });
+      const dailyStatistics = recordDecision({}, { videoId: "videoA", day: "2026-12-17", decision });
 
-      expect(dailyStats.videoA?.["2026-12-17"]).toEqual(dailyStat({ played, blocked }));
+      expect(dailyStatistics.videoA?.["2026-12-17"]).toEqual(dailyTrackStatistics({ played, blocked }));
     },
   );
 
@@ -123,7 +123,7 @@ describe("recordDecision", () => {
     const played = recordDecision(blocked, { videoId: "videoA", day: "2026-12-17", decision: { action: "play", reason: "fresh" } });
 
     expect(played.videoA?.["2026-12-17"]).toEqual(
-      dailyStat({
+      dailyTrackStatistics({
         attempts: 1,
         blocked: { cooldown: 1 },
         played: 1,
@@ -136,62 +136,62 @@ describe("recordListening", () => {
   it.each([
     {
       label: "adds listened seconds and raises the maximum percentage",
-      existing: dailyStat({ listenedSeconds: 20, maxWatchedPercentage: 40 }),
-      input: { listenedSeconds: 15, maxWatchedPercentage: 75 },
-      expected: dailyStat({ listenedSeconds: 35, maxWatchedPercentage: 75 }),
+      existing: dailyTrackStatistics({ listenedSeconds: 20, maxWatchedPercentage: 40 }),
+      input: { listenedSecondsDelta: 15, maxWatchedPercentage: 75 },
+      expected: dailyTrackStatistics({ listenedSeconds: 35, maxWatchedPercentage: 75 }),
     },
     {
       label: "keeps the higher maximum percentage from an earlier measurement",
-      existing: dailyStat({ listenedSeconds: 20, maxWatchedPercentage: 80 }),
-      input: { listenedSeconds: 15, maxWatchedPercentage: 45 },
-      expected: dailyStat({ listenedSeconds: 35, maxWatchedPercentage: 80 }),
+      existing: dailyTrackStatistics({ listenedSeconds: 20, maxWatchedPercentage: 80 }),
+      input: { listenedSecondsDelta: 15, maxWatchedPercentage: 45 },
+      expected: dailyTrackStatistics({ listenedSeconds: 35, maxWatchedPercentage: 80 }),
     },
     {
       label: "ignores negative listened seconds",
-      existing: dailyStat({ listenedSeconds: 20, maxWatchedPercentage: 40 }),
-      input: { listenedSeconds: -5, maxWatchedPercentage: 40 },
-      expected: dailyStat({ listenedSeconds: 20, maxWatchedPercentage: 40 }),
+      existing: dailyTrackStatistics({ listenedSeconds: 20, maxWatchedPercentage: 40 }),
+      input: { listenedSecondsDelta: -5, maxWatchedPercentage: 40 },
+      expected: dailyTrackStatistics({ listenedSeconds: 20, maxWatchedPercentage: 40 }),
     },
     {
       label: "clamps the percentage to the valid range",
-      existing: dailyStat(),
-      input: { listenedSeconds: 5, maxWatchedPercentage: 150 },
-      expected: dailyStat({ listenedSeconds: 5, maxWatchedPercentage: 100 }),
+      existing: dailyTrackStatistics(),
+      input: { listenedSecondsDelta: 5, maxWatchedPercentage: 150 },
+      expected: dailyTrackStatistics({ listenedSeconds: 5, maxWatchedPercentage: 100 }),
     },
   ])("$label", ({ existing, input, expected }) => {
-    const dailyStats = recordListening({ videoA: { "2026-12-17": existing } }, { videoId: "videoA", day: "2026-12-17", ...input });
+    const dailyStatistics = recordListening({ videoA: { "2026-12-17": existing } }, { videoId: "videoA", day: "2026-12-17", ...input });
 
-    expect(dailyStats.videoA?.["2026-12-17"]).toEqual(expected);
+    expect(dailyStatistics.videoA?.["2026-12-17"]).toEqual(expected);
   });
 
   it("updates a single record across several measurements on the same day", () => {
-    const first = recordListening({}, { videoId: "videoA", day: "2026-12-17", listenedSeconds: 12.5, maxWatchedPercentage: 30 });
-    const second = recordListening(first, { videoId: "videoA", day: "2026-12-17", listenedSeconds: 7.5, maxWatchedPercentage: 60 });
+    const first = recordListening({}, { videoId: "videoA", day: "2026-12-17", listenedSecondsDelta: 12.5, maxWatchedPercentage: 30 });
+    const second = recordListening(first, { videoId: "videoA", day: "2026-12-17", listenedSecondsDelta: 7.5, maxWatchedPercentage: 60 });
 
     expect(Object.keys(second.videoA ?? {})).toEqual(["2026-12-17"]);
-    expect(second.videoA?.["2026-12-17"]).toEqual(dailyStat({ listenedSeconds: 20, maxWatchedPercentage: 60 }));
+    expect(second.videoA?.["2026-12-17"]).toEqual(dailyTrackStatistics({ listenedSeconds: 20, maxWatchedPercentage: 60 }));
   });
 });
 
-describe("validateDailyStats", () => {
+describe("validateDailyStatistics", () => {
   it.each([
     ["a missing value", undefined],
     ["a string", "stats"],
     ["an array", []],
   ])("returns an empty tree for %s", (_label, value) => {
-    expect(validateDailyStats(value)).toEqual({});
+    expect(validateDailyStatistics(value)).toEqual({});
   });
 
   it("keeps valid records and drops corrupted entries", () => {
-    const valid = dailyStat({ attempts: 2, blocked: { cooldown: 1 }, played: 1, listenedSeconds: 12.5, maxWatchedPercentage: 80 });
-    const validated = validateDailyStats({
+    const valid = dailyTrackStatistics({ attempts: 2, blocked: { cooldown: 1 }, played: 1, listenedSeconds: 12.5, maxWatchedPercentage: 80 });
+    const validated = validateDailyStatistics({
       videoA: {
         "2026-12-17": valid,
-        "2026-12-18": dailyStat({ day: "2026-12-18", attempts: -1 }),
-        "2026-12-19": dailyStat({ day: "2026-12-19", maxWatchedPercentage: 101 }),
-        "2026-12-20": dailyStat({ day: "2026-12-20", videoId: "videoB" }),
-        "2026-12-21": dailyStat({ day: "2026-12-20" }),
-        invalidDay: dailyStat({ day: "invalidDay" }),
+        "2026-12-18": dailyTrackStatistics({ day: "2026-12-18", attempts: -1 }),
+        "2026-12-19": dailyTrackStatistics({ day: "2026-12-19", maxWatchedPercentage: 101 }),
+        "2026-12-20": dailyTrackStatistics({ day: "2026-12-20", videoId: "videoB" }),
+        "2026-12-21": dailyTrackStatistics({ day: "2026-12-20" }),
+        invalidDay: dailyTrackStatistics({ day: "invalidDay" }),
       },
       videoB: "not a map",
     });
@@ -200,9 +200,18 @@ describe("validateDailyStats", () => {
   });
 
   it("drops corrupted block counts while keeping the record", () => {
-    const validated = validateDailyStats({
+    const validated = validateDailyStatistics({
       videoA: {
-        "2026-12-17": dailyStat({ blocked: { cooldown: 2, fresh: -1, unknown: 3 } as Partial<Record<DecisionReason, number>> }),
+        "2026-12-17": {
+          videoId: "videoA",
+          title: "",
+          day: "2026-12-17",
+          attempts: 0,
+          blocked: { cooldown: 2, fresh: -1, unknown: 3 },
+          played: 0,
+          listenedSeconds: 0,
+          maxWatchedPercentage: 0,
+        },
       },
     });
 
@@ -210,29 +219,37 @@ describe("validateDailyStats", () => {
   });
 
   it("keeps statistics stored before titles were added with an empty title", () => {
-    const legacyStat = { videoId: "videoA", day: "2026-12-17", attempts: 1, blocked: {}, played: 1, listenedSeconds: 10, maxWatchedPercentage: 50 };
-    const validated = validateDailyStats({ videoA: { "2026-12-17": legacyStat } });
+    const legacyStatistics = {
+      videoId: "videoA",
+      day: "2026-12-17",
+      attempts: 1,
+      blocked: {},
+      played: 1,
+      listenedSeconds: 10,
+      maxWatchedPercentage: 50,
+    };
+    const validated = validateDailyStatistics({ videoA: { "2026-12-17": legacyStatistics } });
 
-    expect(validated.videoA?.["2026-12-17"]).toEqual({ ...legacyStat, title: "" });
+    expect(validated.videoA?.["2026-12-17"]).toEqual({ ...legacyStatistics, title: "" });
   });
 });
 
 type ReduceCase = {
   label: string;
-  stats: DailyStat[];
-  expected: TrackStats;
+  stats: DailyTrackStatistics[];
+  expected: TrackStatistics;
 };
 
 const reduceCases: ReduceCase[] = [
   {
     label: "starts from empty totals",
     stats: [],
-    expected: EMPTY_TRACK_STATS,
+    expected: EMPTY_TRACK_STATISTICS,
   },
   {
     label: "sums attempts, blocks by reason, plays, listened seconds and keeps the maximum percentage",
     stats: [
-      dailyStat({
+      dailyTrackStatistics({
         day: "2026-12-16",
         attempts: 2,
         blocked: { cooldown: 1, "ban-track": 2 },
@@ -240,7 +257,14 @@ const reduceCases: ReduceCase[] = [
         listenedSeconds: 30.5,
         maxWatchedPercentage: 45,
       }),
-      dailyStat({ day: "2026-12-17", attempts: 1, blocked: { "window-limit": 1 }, played: 1, listenedSeconds: 10, maxWatchedPercentage: 80 }),
+      dailyTrackStatistics({
+        day: "2026-12-17",
+        attempts: 1,
+        blocked: { "window-limit": 1 },
+        played: 1,
+        listenedSeconds: 10,
+        maxWatchedPercentage: 80,
+      }),
     ],
     expected: {
       videoId: "videoA",
@@ -256,9 +280,9 @@ const reduceCases: ReduceCase[] = [
   {
     label: "keeps the most recent non-empty title across days",
     stats: [
-      dailyStat({ day: "2026-12-16", title: "Old title", attempts: 1 }),
-      dailyStat({ day: "2026-12-17", title: "", attempts: 1 }),
-      dailyStat({ day: "2026-12-18", title: "Full title", attempts: 1 }),
+      dailyTrackStatistics({ day: "2026-12-16", title: "Old title", attempts: 1 }),
+      dailyTrackStatistics({ day: "2026-12-17", title: "", attempts: 1 }),
+      dailyTrackStatistics({ day: "2026-12-18", title: "Full title", attempts: 1 }),
     ],
     expected: {
       videoId: "videoA",
@@ -274,8 +298,8 @@ const reduceCases: ReduceCase[] = [
   {
     label: "lists only the days with start attempts",
     stats: [
-      dailyStat({ day: "2026-12-16", attempts: 0, played: 1, listenedSeconds: 20, maxWatchedPercentage: 70 }),
-      dailyStat({ day: "2026-12-17", attempts: 1, played: 0, listenedSeconds: 5, maxWatchedPercentage: 30 }),
+      dailyTrackStatistics({ day: "2026-12-16", attempts: 0, played: 1, listenedSeconds: 20, maxWatchedPercentage: 70 }),
+      dailyTrackStatistics({ day: "2026-12-17", attempts: 1, played: 0, listenedSeconds: 5, maxWatchedPercentage: 30 }),
     ],
     expected: {
       videoId: "videoA",
@@ -291,9 +315,9 @@ const reduceCases: ReduceCase[] = [
   {
     label: "sorts days and keeps each start day once",
     stats: [
-      dailyStat({ day: "2026-12-17", attempts: 1 }),
-      dailyStat({ day: "2026-12-15", attempts: 1 }),
-      dailyStat({ day: "2026-12-17", attempts: 2 }),
+      dailyTrackStatistics({ day: "2026-12-17", attempts: 1 }),
+      dailyTrackStatistics({ day: "2026-12-15", attempts: 1 }),
+      dailyTrackStatistics({ day: "2026-12-17", attempts: 2 }),
     ],
     expected: {
       videoId: "videoA",
@@ -308,18 +332,18 @@ const reduceCases: ReduceCase[] = [
   },
 ];
 
-describe("reduceTrackStats", () => {
+describe("reduceTrackStatistics", () => {
   it.each(reduceCases)("$label", ({ stats, expected }) => {
-    expect(stats.reduce(reduceTrackStats, EMPTY_TRACK_STATS)).toEqual(expected);
+    expect(stats.reduce(reduceTrackStatistics, EMPTY_TRACK_STATISTICS)).toEqual(expected);
   });
 
   it("does not mutate the previous aggregate", () => {
-    const initial: TrackStats = { ...EMPTY_TRACK_STATS, attempts: 1, days: ["2026-12-16"] };
-    const next = reduceTrackStats(initial, dailyStat({ day: "2026-12-17", attempts: 1, blocked: { cooldown: 1 } }));
+    const initial: TrackStatistics = { ...EMPTY_TRACK_STATISTICS, attempts: 1, days: ["2026-12-16"] };
+    const next = reduceTrackStatistics(initial, dailyTrackStatistics({ day: "2026-12-17", attempts: 1, blocked: { cooldown: 1 } }));
 
-    expect(initial).toEqual({ ...EMPTY_TRACK_STATS, attempts: 1, days: ["2026-12-16"] });
+    expect(initial).toEqual({ ...EMPTY_TRACK_STATISTICS, attempts: 1, days: ["2026-12-16"] });
     expect(next).toEqual({
-      ...EMPTY_TRACK_STATS,
+      ...EMPTY_TRACK_STATISTICS,
       attempts: 2,
       blocked: 1,
       days: ["2026-12-16", "2026-12-17"],
@@ -327,8 +351,8 @@ describe("reduceTrackStats", () => {
   });
 });
 
-describe("aggregateTrackStats", () => {
-  it("groups daily records by track and sorts tracks and days", () => {
+describe("aggregateTrackStatistics", () => {
+  it("groups daily records by track and sorts tracks by activity and days chronologically", () => {
     const withSecondTrack = recordAttempt({}, { videoId: "videoB", day: "2026-12-17", title: "Second full title" });
     const withFirstTrack = recordAttempt(withSecondTrack, { videoId: "videoA", day: "2026-12-17", title: "First full title" });
     const withEarlierDay = recordAttempt(withFirstTrack, { videoId: "videoB", day: "2026-12-15" });
@@ -338,17 +362,7 @@ describe("aggregateTrackStats", () => {
       decision: { action: "skip", reason: "cooldown" },
     });
 
-    expect(aggregateTrackStats(withBlock)).toEqual([
-      {
-        videoId: "videoA",
-        title: "First full title",
-        attempts: 1,
-        blocked: 0,
-        played: 0,
-        maxWatchedPercentage: 0,
-        listenedSeconds: 0,
-        days: ["2026-12-17"],
-      },
+    expect(aggregateTrackStatistics(withBlock)).toEqual([
       {
         videoId: "videoB",
         title: "Second full title",
@@ -358,6 +372,16 @@ describe("aggregateTrackStats", () => {
         maxWatchedPercentage: 0,
         listenedSeconds: 0,
         days: ["2026-12-15", "2026-12-17"],
+      },
+      {
+        videoId: "videoA",
+        title: "First full title",
+        attempts: 1,
+        blocked: 0,
+        played: 0,
+        maxWatchedPercentage: 0,
+        listenedSeconds: 0,
+        days: ["2026-12-17"],
       },
     ]);
   });

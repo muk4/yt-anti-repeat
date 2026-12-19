@@ -104,13 +104,22 @@
   "reasonBanChannel": {
     "message": "Zablokowany kanał"
   },
-  "trackStatCounts": {
+  "trackStatisticsCounts": {
     "message": "Próby startu: $1, zablokowane: $2, odtworzenia: $3"
   },
-  "trackStatListening": {
+  "trackStatisticsListening": {
     "message": "Maks. odsłuchane: $1%, czas słuchania: $2 s"
   },
-  "trackStatDays": {
+  "trackStatisticsDays": {
     "message": "Dni startu: $1"
+  },
+  "trackStatisticsDailyLine": {
+    "message": "$1: $2 prób, $3 zablokowane ($4), $5 odtworzeń, maks. $6%, $7 s"
+  },
+  "trackStatisticsReasonCount": {
+    "message": "$1: $2"
+  },
+  "trackStatisticsNoBlocks": {
+    "message": "brak"
   }
 }

@@ -1,8 +1,10 @@
 import type { BansByTarget } from "./core/bans";
 import { banEvent } from "./core/eventLog";
+import { recordAttempt, recordDecision, recordListening } from "./core/statistics";
 import { formatBadgeText, isRecordSkipMessage } from "./shared/badge";
 import { type BansRequest, isBansRequest, LOAD_BANS_MESSAGE } from "./shared/bansMessages";
 import { isClearCurrentTrackMessage, isCurrentTrackMessage } from "./shared/currentTrack";
+import { isStatisticsMessage, type StatisticsMessage } from "./shared/statisticsMessages";
 import {
   appendToEventLog,
   clearCurrentTrack,
@@ -13,6 +15,7 @@ import {
   resetSessionSkipCount,
   saveBan,
   saveCurrentTrack,
+  updateDailyStatistics,
 } from "./shared/storage";
 
 async function showSkipCount(skipCount: number): Promise<void> {
@@ -29,6 +32,30 @@ async function answerBansRequest(request: BansRequest): Promise<BansByTarget> {
   await appendToEventLog(banEvent(request.ban));
 
   return bansByTarget;
+}
+
+function applyStatisticsMessage(message: StatisticsMessage): Promise<void> {
+  return updateDailyStatistics((dailyStatistics) => {
+    if (message.type === "attempt") {
+      return recordAttempt(dailyStatistics, { videoId: message.videoId, day: message.day, title: message.title });
+    }
+
+    if (message.type === "decision") {
+      return recordDecision(dailyStatistics, {
+        videoId: message.videoId,
+        day: message.day,
+        title: message.title,
+        decision: message.decision,
+      });
+    }
+
+    return recordListening(dailyStatistics, {
+      videoId: message.videoId,
+      day: message.day,
+      listenedSecondsDelta: message.listenedSecondsDelta,
+      maxWatchedPercentage: message.maxWatchedPercentage,
+    });
+  });
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -61,6 +88,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (isClearCurrentTrackMessage(message)) {
     void clearCurrentTrack();
+  }
+
+  if (isStatisticsMessage(message)) {
+    void applyStatisticsMessage(message);
   }
 
   return false;

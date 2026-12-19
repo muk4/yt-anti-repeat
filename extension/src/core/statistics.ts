@@ -1,7 +1,7 @@
-import { type Decision, type DecisionReason, isDecisionReason } from "./decision";
+import { DECISION_REASONS, type Decision, type DecisionReason, isDecisionReason } from "./decision";
 import { isFiniteNumber, isRecord } from "./guards";
 
-export type DailyStat = {
+export type DailyTrackStatistics = {
   videoId: string;
   title: string;
   day: string;
@@ -12,24 +12,24 @@ export type DailyStat = {
   maxWatchedPercentage: number;
 };
 
-export type DailyStats = Record<string, Record<string, DailyStat>>;
+export type DailyStatisticsByTrack = Record<string, Record<string, DailyTrackStatistics>>;
 
-export type StatTarget = {
+type StatisticsTarget = {
   videoId: string;
   day: string;
   title?: string;
 };
 
-export type DecisionStatInput = StatTarget & {
+type DecisionStatisticsInput = StatisticsTarget & {
   decision: Decision;
 };
 
-export type ListeningStatInput = StatTarget & {
-  listenedSeconds: number;
+type ListeningStatisticsInput = StatisticsTarget & {
+  listenedSecondsDelta: number;
   maxWatchedPercentage: number;
 };
 
-export type TrackStats = {
+export type TrackStatistics = {
   videoId: string;
   title: string;
   attempts: number;
@@ -40,16 +40,6 @@ export type TrackStats = {
   days: string[];
 };
 
-const DECISION_REASONS: readonly DecisionReason[] = [
-  "fresh",
-  "user-gesture",
-  "resumed",
-  "live",
-  "cooldown",
-  "window-limit",
-  "ban-track",
-  "ban-channel",
-];
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_PERCENTAGE = 0;
 const MAX_PERCENTAGE = 100;
@@ -64,7 +54,7 @@ export function dayFromTimestamp(timestamp: number): string {
   return `${padNumber(date.getFullYear(), 4)}-${padNumber(date.getMonth() + 1, 2)}-${padNumber(date.getDate(), 2)}`;
 }
 
-function createDailyStat(videoId: string, day: string): DailyStat {
+function createDailyTrackStatistics(videoId: string, day: string): DailyTrackStatistics {
   return {
     videoId,
     title: "",
@@ -77,46 +67,54 @@ function createDailyStat(videoId: string, day: string): DailyStat {
   };
 }
 
-function titleForStat(stat: { title: string }, title: string | undefined): string {
-  return title !== undefined && title !== "" ? title : stat.title;
+function titleForStatistics(statistics: { title: string }, title: string | undefined): string {
+  return title !== undefined && title !== "" ? title : statistics.title;
 }
 
-function updateDailyStat(dailyStats: DailyStats, videoId: string, day: string, update: (stat: DailyStat) => DailyStat): DailyStats {
-  const statsByDay = dailyStats[videoId] ?? {};
-  const currentStat = statsByDay[day] ?? createDailyStat(videoId, day);
+function updateDailyTrackStatistics(
+  dailyStatistics: DailyStatisticsByTrack,
+  videoId: string,
+  day: string,
+  update: (statistics: DailyTrackStatistics) => DailyTrackStatistics,
+): DailyStatisticsByTrack {
+  const statisticsByDay = dailyStatistics[videoId] ?? {};
+  const currentStatistics = statisticsByDay[day] ?? createDailyTrackStatistics(videoId, day);
 
   return {
-    ...dailyStats,
+    ...dailyStatistics,
     [videoId]: {
-      ...statsByDay,
-      [day]: update(currentStat),
+      ...statisticsByDay,
+      [day]: update(currentStatistics),
     },
   };
 }
 
-export function recordAttempt(dailyStats: DailyStats, { videoId, day, title }: StatTarget): DailyStats {
-  return updateDailyStat(dailyStats, videoId, day, (stat) => ({
-    ...stat,
-    title: titleForStat(stat, title),
-    attempts: stat.attempts + 1,
+export function recordAttempt(dailyStatistics: DailyStatisticsByTrack, { videoId, day, title }: StatisticsTarget): DailyStatisticsByTrack {
+  return updateDailyTrackStatistics(dailyStatistics, videoId, day, (statistics) => ({
+    ...statistics,
+    title: titleForStatistics(statistics, title),
+    attempts: statistics.attempts + 1,
   }));
 }
 
-export function recordDecision(dailyStats: DailyStats, { videoId, day, title, decision }: DecisionStatInput): DailyStats {
+export function recordDecision(
+  dailyStatistics: DailyStatisticsByTrack,
+  { videoId, day, title, decision }: DecisionStatisticsInput,
+): DailyStatisticsByTrack {
   if (decision.action === "play") {
-    return updateDailyStat(dailyStats, videoId, day, (stat) => ({
-      ...stat,
-      title: titleForStat(stat, title),
-      played: stat.played + 1,
+    return updateDailyTrackStatistics(dailyStatistics, videoId, day, (statistics) => ({
+      ...statistics,
+      title: titleForStatistics(statistics, title),
+      played: statistics.played + 1,
     }));
   }
 
-  return updateDailyStat(dailyStats, videoId, day, (stat) => ({
-    ...stat,
-    title: titleForStat(stat, title),
+  return updateDailyTrackStatistics(dailyStatistics, videoId, day, (statistics) => ({
+    ...statistics,
+    title: titleForStatistics(statistics, title),
     blocked: {
-      ...stat.blocked,
-      [decision.reason]: (stat.blocked[decision.reason] ?? 0) + 1,
+      ...statistics.blocked,
+      [decision.reason]: (statistics.blocked[decision.reason] ?? 0) + 1,
     },
   }));
 }
@@ -129,14 +127,17 @@ function clampPercentage(percentage: number): number {
   return Math.min(MAX_PERCENTAGE, Math.max(MIN_PERCENTAGE, percentage));
 }
 
-export function recordListening(dailyStats: DailyStats, { videoId, day, listenedSeconds, maxWatchedPercentage }: ListeningStatInput): DailyStats {
-  const addedSeconds = Math.max(listenedSeconds, 0);
+export function recordListening(
+  dailyStatistics: DailyStatisticsByTrack,
+  { videoId, day, listenedSecondsDelta, maxWatchedPercentage }: ListeningStatisticsInput,
+): DailyStatisticsByTrack {
+  const addedSeconds = Math.max(listenedSecondsDelta, 0);
   const watchedPercentage = clampPercentage(maxWatchedPercentage);
 
-  return updateDailyStat(dailyStats, videoId, day, (stat) => ({
-    ...stat,
-    listenedSeconds: stat.listenedSeconds + addedSeconds,
-    maxWatchedPercentage: Math.max(stat.maxWatchedPercentage, watchedPercentage),
+  return updateDailyTrackStatistics(dailyStatistics, videoId, day, (statistics) => ({
+    ...statistics,
+    listenedSeconds: statistics.listenedSeconds + addedSeconds,
+    maxWatchedPercentage: Math.max(statistics.maxWatchedPercentage, watchedPercentage),
   }));
 }
 
@@ -168,7 +169,7 @@ function validateBlocked(value: unknown): Partial<Record<DecisionReason, number>
   return blocked;
 }
 
-function validateDailyStat(value: unknown): DailyStat | undefined {
+function validateDailyTrackStatistics(value: unknown): DailyTrackStatistics | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
@@ -193,34 +194,34 @@ function validateDailyStat(value: unknown): DailyStat | undefined {
   };
 }
 
-export function validateDailyStats(value: unknown): DailyStats {
+export function validateDailyStatistics(value: unknown): DailyStatisticsByTrack {
   if (!isRecord(value)) {
     return {};
   }
 
-  const dailyStats: DailyStats = {};
+  const dailyStatistics: DailyStatisticsByTrack = {};
 
-  for (const [videoId, statsByDay] of Object.entries(value)) {
-    if (!isRecord(statsByDay)) {
+  for (const [videoId, statisticsByDay] of Object.entries(value)) {
+    if (!isRecord(statisticsByDay)) {
       continue;
     }
 
-    const validByDay: Record<string, DailyStat> = {};
+    const validByDay: Record<string, DailyTrackStatistics> = {};
 
-    for (const [day, rawStat] of Object.entries(statsByDay)) {
-      const stat = validateDailyStat(rawStat);
+    for (const [day, rawStatistics] of Object.entries(statisticsByDay)) {
+      const statistics = validateDailyTrackStatistics(rawStatistics);
 
-      if (stat !== undefined && stat.videoId === videoId && stat.day === day) {
-        validByDay[day] = stat;
+      if (statistics !== undefined && statistics.videoId === videoId && statistics.day === day) {
+        validByDay[day] = statistics;
       }
     }
 
     if (Object.keys(validByDay).length > 0) {
-      dailyStats[videoId] = validByDay;
+      dailyStatistics[videoId] = validByDay;
     }
   }
 
-  return dailyStats;
+  return dailyStatistics;
 }
 
 function countBlocked(blocked: Partial<Record<DecisionReason, number>>): number {
@@ -235,7 +236,7 @@ function addStartDay(days: string[], day: string): string[] {
   return [...days, day].sort();
 }
 
-function emptyTrackStats(videoId: string): TrackStats {
+function emptyTrackStatistics(videoId: string): TrackStatistics {
   return {
     videoId,
     title: "",
@@ -248,21 +249,33 @@ function emptyTrackStats(videoId: string): TrackStats {
   };
 }
 
-export function reduceTrackStats(trackStats: TrackStats, dailyStat: DailyStat): TrackStats {
+export function reduceTrackStatistics(trackStatistics: TrackStatistics, dailyStatistics: DailyTrackStatistics): TrackStatistics {
   return {
-    videoId: trackStats.videoId,
-    title: titleForStat(trackStats, dailyStat.title),
-    attempts: trackStats.attempts + dailyStat.attempts,
-    blocked: trackStats.blocked + countBlocked(dailyStat.blocked),
-    played: trackStats.played + dailyStat.played,
-    maxWatchedPercentage: Math.max(trackStats.maxWatchedPercentage, dailyStat.maxWatchedPercentage),
-    listenedSeconds: trackStats.listenedSeconds + dailyStat.listenedSeconds,
-    days: dailyStat.attempts > 0 ? addStartDay(trackStats.days, dailyStat.day) : trackStats.days,
+    videoId: trackStatistics.videoId,
+    title: titleForStatistics(trackStatistics, dailyStatistics.title),
+    attempts: trackStatistics.attempts + dailyStatistics.attempts,
+    blocked: trackStatistics.blocked + countBlocked(dailyStatistics.blocked),
+    played: trackStatistics.played + dailyStatistics.played,
+    maxWatchedPercentage: Math.max(trackStatistics.maxWatchedPercentage, dailyStatistics.maxWatchedPercentage),
+    listenedSeconds: trackStatistics.listenedSeconds + dailyStatistics.listenedSeconds,
+    days: dailyStatistics.attempts > 0 ? addStartDay(trackStatistics.days, dailyStatistics.day) : trackStatistics.days,
   };
 }
 
-export function aggregateTrackStats(dailyStats: DailyStats): TrackStats[] {
-  return Object.entries(dailyStats)
-    .map(([videoId, statsByDay]) => Object.values(statsByDay).reduce(reduceTrackStats, emptyTrackStats(videoId)))
-    .sort((first, second) => first.videoId.localeCompare(second.videoId));
+function compareTrackStatistics(first: TrackStatistics, second: TrackStatistics): number {
+  if (first.attempts !== second.attempts) {
+    return second.attempts - first.attempts;
+  }
+
+  if (first.blocked !== second.blocked) {
+    return second.blocked - first.blocked;
+  }
+
+  return first.videoId.localeCompare(second.videoId);
+}
+
+export function aggregateTrackStatistics(dailyStatistics: DailyStatisticsByTrack): TrackStatistics[] {
+  return Object.entries(dailyStatistics)
+    .map(([videoId, statisticsByDay]) => Object.values(statisticsByDay).reduce(reduceTrackStatistics, emptyTrackStatistics(videoId)))
+    .sort(compareTrackStatistics);
 }

@@ -2,7 +2,7 @@ import { type Ban, type BansByTarget, pruneExpiredBans, validateBans } from "../
 import { appendEvent, isLogEvent, type LogEvent } from "../core/eventLog";
 import { type ListeningHistory, validateListeningHistory } from "../core/listening";
 import { type Settings, validateSettings } from "../core/settings";
-import { type DailyStats, validateDailyStats } from "../core/statistics";
+import { type DailyStatisticsByTrack, validateDailyStatistics } from "../core/statistics";
 import { type CurrentTrack, isCurrentTrack } from "./currentTrack";
 
 export const SETTINGS_KEY = "settings";
@@ -11,7 +11,7 @@ export const BANS_KEY = "bans";
 const CURRENT_TRACK_KEY = "currentTrack";
 const LISTENING_HISTORY_KEY = "listeningHistory";
 const EVENT_LOG_KEY = "eventLog";
-const DAILY_STATS_KEY = "dailyStats";
+const DAILY_STATISTICS_KEY = "dailyStats";
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 
 export function createWriteQueue() {
@@ -27,7 +27,7 @@ export function createWriteQueue() {
 const enqueueBansWrite = createWriteQueue();
 const enqueueHistoryWrite = createWriteQueue();
 const enqueueEventLogWrite = createWriteQueue();
-const enqueueDailyStatsWrite = createWriteQueue();
+const enqueueDailyStatisticsWrite = createWriteQueue();
 
 export async function loadSettings(): Promise<Settings> {
   const storedValues = await chrome.storage.local.get(SETTINGS_KEY);
@@ -113,16 +113,19 @@ export function appendToEventLog(event: LogEvent): Promise<void> {
   });
 }
 
-export async function loadDailyStats(): Promise<DailyStats> {
-  const storedValues = await chrome.storage.local.get(DAILY_STATS_KEY);
-  const storedStats: unknown = storedValues[DAILY_STATS_KEY];
+export async function loadDailyStatistics(): Promise<DailyStatisticsByTrack> {
+  const storedValues = await chrome.storage.local.get(DAILY_STATISTICS_KEY);
+  const storedStatistics: unknown = storedValues[DAILY_STATISTICS_KEY];
 
-  return validateDailyStats(storedStats);
+  return validateDailyStatistics(storedStatistics);
 }
 
-export function saveDailyStats(dailyStats: DailyStats): void {
-  enqueueDailyStatsWrite(async () => {
-    await chrome.storage.local.set({ [DAILY_STATS_KEY]: dailyStats });
+export function updateDailyStatistics(update: (dailyStatistics: DailyStatisticsByTrack) => DailyStatisticsByTrack): Promise<void> {
+  return enqueueDailyStatisticsWrite(async () => {
+    const storedValues = await chrome.storage.local.get(DAILY_STATISTICS_KEY);
+    const dailyStatistics = validateDailyStatistics(storedValues[DAILY_STATISTICS_KEY]);
+
+    await chrome.storage.local.set({ [DAILY_STATISTICS_KEY]: update(dailyStatistics) });
   });
 }
 

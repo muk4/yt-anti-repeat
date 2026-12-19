@@ -4,7 +4,9 @@ import type { Settings } from "./settings";
 
 export type EntrySource = "click" | "autoplay" | "resumed" | "restore" | "unknown";
 
-export type DecisionReason = "fresh" | "user-gesture" | "resumed" | "live" | "cooldown" | "window-limit" | "ban-track" | "ban-channel";
+export const DECISION_REASONS = ["fresh", "user-gesture", "resumed", "live", "cooldown", "window-limit", "ban-track", "ban-channel"] as const;
+
+export type DecisionReason = (typeof DECISION_REASONS)[number];
 
 export type Decision = { action: "play" | "skip"; reason: DecisionReason };
 
@@ -24,16 +26,7 @@ export function isEntrySource(value: unknown): value is EntrySource {
 }
 
 export function isDecisionReason(value: unknown): value is DecisionReason {
-  return (
-    value === "fresh" ||
-    value === "user-gesture" ||
-    value === "resumed" ||
-    value === "live" ||
-    value === "cooldown" ||
-    value === "window-limit" ||
-    value === "ban-track" ||
-    value === "ban-channel"
-  );
+  return DECISION_REASONS.some((reason) => reason === value);
 }
 
 function lastListenMs(historyEntry: HistoryEntry): number | undefined {

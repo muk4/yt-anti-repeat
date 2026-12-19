@@ -104,13 +104,22 @@
   "reasonBanChannel": {
     "message": "Banned channel"
   },
-  "trackStatCounts": {
+  "trackStatisticsCounts": {
     "message": "Start attempts: $1, blocked: $2, plays: $3"
   },
-  "trackStatListening": {
+  "trackStatisticsListening": {
     "message": "Max watched: $1%, listening time: $2 s"
   },
-  "trackStatDays": {
+  "trackStatisticsDays": {
     "message": "Start days: $1"
+  },
+  "trackStatisticsDailyLine": {
+    "message": "$1: $2 attempts, $3 blocked ($4), $5 plays, max $6%, $7 s"
+  },
+  "trackStatisticsReasonCount": {
+    "message": "$1: $2"
+  },
+  "trackStatisticsNoBlocks": {
+    "message": "none"
   }
 }
