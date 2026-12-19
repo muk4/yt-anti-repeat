@@ -14,7 +14,8 @@ const EVENT_LOG_KEY = "eventLog";
 const DAILY_STATISTICS_KEY = "dailyStats";
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 
-const EVENT_LOG_LIMIT_BYTES = 512 * 1024;
+const EVENT_LOG_QUOTA_SHARE = 0.05;
+const EVENT_LOG_LIMIT_BYTES = Math.floor(chrome.storage.local.QUOTA_BYTES * EVENT_LOG_QUOTA_SHARE);
 
 export function createWriteQueue() {
   let writer: Promise<void> = Promise.resolve();

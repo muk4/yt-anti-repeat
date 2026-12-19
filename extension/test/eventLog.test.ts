@@ -14,7 +14,6 @@ import {
   skipEvent,
   trimEventLog,
 } from "../src/core/eventLog";
-import { aggregateTrackStatistics, recordAttempt, recordDecision } from "../src/core/statistics";
 
 describe("log event builders", () => {
   it("stamps an attempt with the supplied time and source", () => {
@@ -101,48 +100,26 @@ describe("appendEvent", () => {
   });
 });
 
-function logByteSize(eventLog: LogEvent[]): number {
-  return new TextEncoder().encode(JSON.stringify(eventLog)).length;
-}
-
-function sampleEvents(): LogEvent[] {
-  return [
-    attemptEvent({ now: 1, videoId: "videoA", source: "autoplay" }),
-    decisionEvent({ now: 2, videoId: "videoA", decision: { action: "skip", reason: "cooldown" } }),
-    progressEvent({ now: 3, videoId: "videoB", listenedSeconds: 30, maxWatchedPercentage: 60 }),
-    skipEvent({ now: 4, from: "videoA", to: "videoB", via: "next-button", attempt: 1 }),
-  ];
-}
+const FIRST_ATTEMPT: LogEvent = { t: 1, type: "attempt", videoId: "videoA", source: "autoplay" };
+const SECOND_ATTEMPT: LogEvent = { t: 2, type: "attempt", videoId: "videoB", source: "autoplay" };
+const THIRD_ATTEMPT: LogEvent = { t: 3, type: "attempt", videoId: "videoC", source: "autoplay" };
 
 describe("trimEventLog", () => {
-  it("keeps every event when the serialized log reaches the limit exactly", () => {
-    const eventLog = sampleEvents();
-
-    expect(trimEventLog(eventLog, logByteSize(eventLog))).toEqual(eventLog);
+  it("keeps the whole log when it fits the limit exactly", () => {
+    expect(trimEventLog([FIRST_ATTEMPT, SECOND_ATTEMPT], 129)).toEqual([FIRST_ATTEMPT, SECOND_ATTEMPT]);
   });
 
-  it("drops the oldest event when the log is one byte over the limit", () => {
-    const eventLog = sampleEvents();
-
-    expect(trimEventLog(eventLog, logByteSize(eventLog) - 1)).toEqual(eventLog.slice(1));
+  it("drops the oldest event when the limit is one byte short", () => {
+    expect(trimEventLog([FIRST_ATTEMPT, SECOND_ATTEMPT], 128)).toEqual([SECOND_ATTEMPT]);
   });
 
-  it("keeps the newest events within the limit and in arrival order", () => {
-    const eventLog = sampleEvents();
-    const newestTwo = eventLog.slice(2);
-    const newestThree = eventLog.slice(1);
-    const trimmed = trimEventLog(eventLog, logByteSize(newestThree));
-
-    expect(trimmed).toEqual(newestThree);
-    expect(logByteSize(trimmed)).toBeLessThanOrEqual(logByteSize(newestThree));
-    expect(trimEventLog(eventLog, logByteSize(newestTwo))).toEqual(newestTwo);
+  it("keeps the newest events in their arrival order", () => {
+    expect(trimEventLog([FIRST_ATTEMPT, SECOND_ATTEMPT, THIRD_ATTEMPT], 129)).toEqual([SECOND_ATTEMPT, THIRD_ATTEMPT]);
   });
 
-  it("drops an event that alone exceeds the limit", () => {
-    const eventLog = [decisionEvent({ now: 2, videoId: "videoB", decision: { action: "skip", reason: "window-limit" } })];
-
-    expect(logByteSize(eventLog)).toBeGreaterThan(16);
-    expect(trimEventLog(eventLog, 16)).toEqual([]);
+  it("drops a single event that cannot fit together with the array brackets", () => {
+    expect(trimEventLog([FIRST_ATTEMPT], 65)).toEqual([FIRST_ATTEMPT]);
+    expect(trimEventLog([FIRST_ATTEMPT], 64)).toEqual([]);
   });
 
   it.each([0, 1, 2, 1024])("returns no events for an empty log with a limit of %i bytes", (maxBytes) => {
@@ -150,23 +127,11 @@ describe("trimEventLog", () => {
   });
 
   it("leaves the supplied log untouched", () => {
-    const eventLog = sampleEvents();
+    const eventLog = [FIRST_ATTEMPT, SECOND_ATTEMPT];
 
-    trimEventLog(eventLog, 32);
+    trimEventLog(eventLog, 64);
 
-    expect(eventLog).toEqual(sampleEvents());
-  });
-
-  it("keeps the daily statistics aggregates unchanged", () => {
-    const attempted = recordAttempt({}, { videoId: "videoA", day: "2026-12-17", title: "Full track title" });
-    const statistics = recordDecision(attempted, { videoId: "videoA", day: "2026-12-17", decision: { action: "skip", reason: "cooldown" } });
-    const aggregates = aggregateTrackStatistics(statistics);
-    const eventLog = sampleEvents();
-
-    const trimmed = trimEventLog(eventLog, 2);
-
-    expect(trimmed).toEqual([]);
-    expect(aggregateTrackStatistics(statistics)).toEqual(aggregates);
+    expect(eventLog).toEqual([FIRST_ATTEMPT, SECOND_ATTEMPT]);
   });
 });
 

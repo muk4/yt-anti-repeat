@@ -32,7 +32,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const EVENT_LOG_LIMIT_BYTES = 512 * 1024;
 const SEEDED_EVENT_COUNT = 12000;
-const BAN_WAIT_TIMEOUT_MS = 30000;
+const STORAGE_WAIT_TIMEOUT_MS = 30000;
+const STORAGE_WAIT_INTERVAL_MS = 50;
 
 const locales = [
   {
@@ -353,20 +354,36 @@ async function openPopupWithTrack(page, track) {
   await page.waitForFunction((title) => document.querySelector("#current-track-title")?.textContent === title, track.title);
 }
 
-async function waitForBan(page, target) {
-  const deadline = Date.now() + BAN_WAIT_TIMEOUT_MS;
+function readStoredValue(page, key) {
+  return page.evaluate(async (storageKey) => (await chrome.storage.local.get(storageKey))[storageKey] ?? null, key);
+}
+
+async function waitForStoredValue(page, key, isExpected, failureMessage) {
+  const deadline = Date.now() + STORAGE_WAIT_TIMEOUT_MS;
 
   while (Date.now() < deadline) {
-    const bans = await page.evaluate(async (key) => (await chrome.storage.local.get(key))[key] ?? {}, BANS_KEY);
-
-    if (bans[target]) {
+    if (isExpected(await readStoredValue(page, key))) {
       return;
     }
 
-    await page.waitForTimeout(50);
+    await page.waitForTimeout(STORAGE_WAIT_INTERVAL_MS);
   }
 
-  assert.fail(`The ${target} ban must reach storage`);
+  assert.fail(failureMessage);
+}
+
+function waitForBan(page, target) {
+  return waitForStoredValue(page, BANS_KEY, (bans) => Boolean(bans?.[target]), `The ${target} ban must reach storage`);
+}
+
+function isLastEventBanFor(eventLog, target) {
+  const lastEvent = eventLog?.at(-1);
+
+  return lastEvent?.type === "ban" && lastEvent.target === target;
+}
+
+function waitForBanEvent(page, target) {
+  return waitForStoredValue(page, EVENT_LOG_KEY, (eventLog) => isLastEventBanFor(eventLog, target), `The log must record the ${target} ban`);
 }
 
 function seededAttemptEvents(eventCount) {
@@ -395,8 +412,8 @@ function seededStatistics() {
   };
 }
 
-function seedOversizedEventLog(page) {
-  return page.evaluate(
+async function seedOversizedEventLog(page) {
+  await page.evaluate(
     async ({ eventLogKey, dailyStatisticsKey, eventLog, dailyStatistics }) => {
       await chrome.storage.local.set({ [eventLogKey]: eventLog, [dailyStatisticsKey]: dailyStatistics });
     },
@@ -407,9 +424,18 @@ function seedOversizedEventLog(page) {
       dailyStatistics: seededStatistics(),
     },
   );
+
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#settings-fields")?.disabled === false);
 }
 
-async function assertTrimmedEventLog(page) {
+async function readTrackStatisticsText(page) {
+  await page.waitForFunction(() => document.querySelectorAll("#track-statistics li").length > 0);
+
+  return (await page.locator("#track-statistics li").first().textContent()) ?? "";
+}
+
+async function assertTrimmedEventLog(page, expectedStatisticsText) {
   const stored = await page.evaluate(async (keys) => chrome.storage.local.get(keys), [EVENT_LOG_KEY, DAILY_STATISTICS_KEY]);
   const eventLog = stored[EVENT_LOG_KEY];
   const eventLogBytes = new TextEncoder().encode(JSON.stringify(eventLog)).length;
@@ -418,30 +444,7 @@ async function assertTrimmedEventLog(page) {
   assert.ok(eventLog.length < SEEDED_EVENT_COUNT, "The oldest events must be dropped");
   assert.equal(eventLog.at(-1)?.type, "ban", "The newest event must survive trimming");
   assert.deepEqual(stored[DAILY_STATISTICS_KEY], seededStatistics(), "Trimming must not touch the daily statistics");
-
-  await page.waitForFunction(() => document.querySelectorAll("#track-statistics li").length > 0);
-
-  const statisticsText = (await page.locator("#track-statistics li").first().textContent()) ?? "";
-
-  assert.match(statisticsText, /Test track/);
-  assert.match(statisticsText, /2026-12-17/);
-}
-
-async function waitForBanEvent(page, target) {
-  const deadline = Date.now() + BAN_WAIT_TIMEOUT_MS;
-
-  while (Date.now() < deadline) {
-    const eventLog = await page.evaluate(async (key) => (await chrome.storage.local.get(key))[key] ?? [], EVENT_LOG_KEY);
-    const lastEvent = eventLog.at(-1);
-
-    if (lastEvent?.type === "ban" && lastEvent.target === target) {
-      return;
-    }
-
-    await page.waitForTimeout(50);
-  }
-
-  assert.fail(`The log must record the ${target} ban`);
+  assert.equal(await readTrackStatisticsText(page), expectedStatisticsText, "Trimming must keep the per-track aggregates");
 }
 
 async function assertBanFlow(page) {
@@ -530,8 +533,10 @@ async function verifyLocale(braveExecutablePath, locale) {
     await assertDefaultPopupFields(page);
     await captureScreenshot(page, `popup-${locale.language}-enabled.png`);
     await seedOversizedEventLog(page);
+    const trackStatisticsText = await readTrackStatisticsText(page);
+
     await assertBanFlow(page);
-    await assertTrimmedEventLog(page);
+    await assertTrimmedEventLog(page, trackStatisticsText);
     await captureScreenshot(page, `popup-${locale.language}-banned.png`);
     await assertBadgeShowsSkips(page);
 
