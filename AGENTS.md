@@ -12,7 +12,7 @@ The repo is public. Before `git push`, check that the commit contains no sensiti
 
 ## Rules for agents
 
-This file is the main source of agent rules in the repo. Detailed procedures live in linked files such as `REVIEW.md` and `docs/agents/`.
+This file is the main source of agent rules in the repo. Detailed procedures live in linked files such as `docs/agents/`.
 
 ### No comments
 
