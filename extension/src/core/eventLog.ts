@@ -82,3 +82,15 @@ const LOG_EVENT_TYPES: readonly string[] = ["attempt", "decision", "progress", "
 export function isLogEvent(value: unknown): value is LogEvent {
   return isRecord(value) && typeof value.t === "number" && typeof value.type === "string" && LOG_EVENT_TYPES.includes(value.type);
 }
+
+export type DecisionLogEvent = Extract<LogEvent, { type: "decision" }>;
+
+export function recentDecisionEvents(eventLog: LogEvent[], limit: number): DecisionLogEvent[] {
+  if (limit <= 0) {
+    return [];
+  }
+
+  const decisionEvents = eventLog.filter((event): event is DecisionLogEvent => event.type === "decision");
+
+  return decisionEvents.slice(-limit).reverse();
+}

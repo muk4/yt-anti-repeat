@@ -61,5 +61,56 @@
   },
   "bannedUntil": {
     "message": "Zablokowane do $1."
+  },
+  "recentDecisionsTitle": {
+    "message": "Ostatnie decyzje"
+  },
+  "recentDecisionsEmpty": {
+    "message": "Brak decyzji."
+  },
+  "statisticsTitle": {
+    "message": "Statystyki utworów"
+  },
+  "statisticsEmpty": {
+    "message": "Brak statystyk."
+  },
+  "decisionPlayed": {
+    "message": "Odtworzono: $1"
+  },
+  "decisionSkipped": {
+    "message": "Pominięto: $1"
+  },
+  "reasonFresh": {
+    "message": "Nowy"
+  },
+  "reasonUserGesture": {
+    "message": "Wybór użytkownika"
+  },
+  "reasonResumed": {
+    "message": "Wznowienie"
+  },
+  "reasonLive": {
+    "message": "Na żywo"
+  },
+  "reasonCooldown": {
+    "message": "Odstęp"
+  },
+  "reasonWindowLimit": {
+    "message": "Limit okna"
+  },
+  "reasonBanTrack": {
+    "message": "Zablokowany utwór"
+  },
+  "reasonBanChannel": {
+    "message": "Zablokowany kanał"
+  },
+  "trackStatCounts": {
+    "message": "Próby startu: $1, zablokowane: $2, odtworzenia: $3"
+  },
+  "trackStatListening": {
+    "message": "Maks. odsłuchane: $1%, czas słuchania: $2 s"
+  },
+  "trackStatDays": {
+    "message": "Dni startu: $1"
   }
 }

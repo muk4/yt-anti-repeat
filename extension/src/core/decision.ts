@@ -23,6 +23,19 @@ export function isEntrySource(value: unknown): value is EntrySource {
   return value === "click" || value === "autoplay" || value === "resumed" || value === "restore" || value === "unknown";
 }
 
+export function isDecisionReason(value: unknown): value is DecisionReason {
+  return (
+    value === "fresh" ||
+    value === "user-gesture" ||
+    value === "resumed" ||
+    value === "live" ||
+    value === "cooldown" ||
+    value === "window-limit" ||
+    value === "ban-track" ||
+    value === "ban-channel"
+  );
+}
+
 function lastListenMs(historyEntry: HistoryEntry): number | undefined {
   return historyEntry.listenTimesMs.at(-1);
 }

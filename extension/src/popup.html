@@ -73,6 +73,50 @@
       .ban-status {
         color: #b45309;
       }
+      h2 {
+        margin: 16px 0 0;
+        font-size: 13px;
+      }
+      .scroll-list {
+        display: grid;
+        gap: 6px;
+        max-height: 220px;
+        margin: 8px 0 0;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+      }
+      .entry {
+        display: grid;
+        gap: 2px;
+        padding: 6px 8px;
+        border: 1px solid #e5e5e5;
+        border-radius: 4px;
+        content-visibility: auto;
+        contain-intrinsic-size: auto 62px;
+      }
+      .entry-title {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .entry-id {
+        color: #666;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .entry-detail {
+        color: #333;
+      }
+      .entry-meta {
+        color: #666;
+        font-size: 12px;
+      }
+      .empty {
+        margin: 8px 0 0;
+      }
+      .empty[hidden] {
+        display: none;
+      }
     </style>
   </head>
   <body>
@@ -139,6 +183,16 @@
         <p class="error" id="attempts-error" data-i18n="maxSkipAttemptsError" hidden>Enter a whole number, at least 1.</p>
       </div>
     </fieldset>
+    <section>
+      <h2 data-i18n="recentDecisionsTitle">Recent decisions</h2>
+      <p id="decisions-empty" class="empty" data-i18n="recentDecisionsEmpty" hidden>No decisions yet.</p>
+      <ul id="recent-decisions" class="scroll-list"></ul>
+    </section>
+    <section>
+      <h2 data-i18n="statisticsTitle">Track statistics</h2>
+      <p id="statistics-empty" class="empty" data-i18n="statisticsEmpty" hidden>No statistics yet.</p>
+      <ul id="track-statistics" class="scroll-list"></ul>
+    </section>
     <script src="popup.js"></script>
   </body>
 </html>

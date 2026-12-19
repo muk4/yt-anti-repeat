@@ -61,5 +61,56 @@
   },
   "bannedUntil": {
     "message": "Blocked until $1."
+  },
+  "recentDecisionsTitle": {
+    "message": "Recent decisions"
+  },
+  "recentDecisionsEmpty": {
+    "message": "No decisions yet."
+  },
+  "statisticsTitle": {
+    "message": "Track statistics"
+  },
+  "statisticsEmpty": {
+    "message": "No statistics yet."
+  },
+  "decisionPlayed": {
+    "message": "Played: $1"
+  },
+  "decisionSkipped": {
+    "message": "Skipped: $1"
+  },
+  "reasonFresh": {
+    "message": "Fresh"
+  },
+  "reasonUserGesture": {
+    "message": "Chosen by you"
+  },
+  "reasonResumed": {
+    "message": "Resumed"
+  },
+  "reasonLive": {
+    "message": "Live"
+  },
+  "reasonCooldown": {
+    "message": "Cooldown"
+  },
+  "reasonWindowLimit": {
+    "message": "Window limit"
+  },
+  "reasonBanTrack": {
+    "message": "Banned track"
+  },
+  "reasonBanChannel": {
+    "message": "Banned channel"
+  },
+  "trackStatCounts": {
+    "message": "Start attempts: $1, blocked: $2, plays: $3"
+  },
+  "trackStatListening": {
+    "message": "Max watched: $1%, listening time: $2 s"
+  },
+  "trackStatDays": {
+    "message": "Start days: $1"
   }
 }

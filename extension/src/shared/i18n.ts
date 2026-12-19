@@ -6,10 +6,26 @@ function isMessageKey(key: string): key is MessageKey {
   return Object.hasOwn(englishMessages, key);
 }
 
-export function translate(key: MessageKey, substitution?: string): string {
-  const fallbackMessage = substitution === undefined ? englishMessages[key].message : englishMessages[key].message.replace("$1", substitution);
+function toSubstitutions(substitutions: string | string[] | undefined): string[] {
+  if (substitutions === undefined) {
+    return [];
+  }
 
-  return chrome.i18n.getMessage(key, substitution) || fallbackMessage;
+  if (typeof substitutions === "string") {
+    return [substitutions];
+  }
+
+  return substitutions;
+}
+
+function applySubstitutions(template: string, substitutions: string[]): string {
+  return substitutions.reduce((message, substitution, index) => message.replaceAll(`$${index + 1}`, substitution), template);
+}
+
+export function translate(key: MessageKey, substitutions?: string | string[]): string {
+  const fallbackMessage = applySubstitutions(englishMessages[key].message, toSubstitutions(substitutions));
+
+  return chrome.i18n.getMessage(key, substitutions) || fallbackMessage;
 }
 
 export function translateDocument(root: ParentNode): void {

@@ -4,11 +4,21 @@ import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEve
 import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./core/listening";
 import { type Settings, validateSettings } from "./core/settings";
 import { canRunRelatedRescue, planQueueStep, planRelatedRescue, type QueueRow, type RelatedCandidate } from "./core/skip";
+import { type DailyStats, dayFromTimestamp, recordAttempt, recordDecision, recordListening } from "./core/statistics";
 import { RECORD_SKIP_MESSAGE } from "./shared/badge";
 import { requestBans } from "./shared/bansMessages";
 import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
 import { CLEAR_CURRENT_TRACK_MESSAGE, CURRENT_TRACK_MESSAGE, type CurrentTrack } from "./shared/currentTrack";
-import { appendToEventLog, BANS_KEY, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
+import {
+  appendToEventLog,
+  BANS_KEY,
+  loadDailyStats,
+  loadListeningHistory,
+  loadSettings,
+  SETTINGS_KEY,
+  saveDailyStats,
+  saveListeningHistory,
+} from "./shared/storage";
 
 const MEASUREMENT_INTERVAL_MS = 1000;
 const HISTORY_FLUSH_INTERVAL_MS = 5000;
@@ -41,6 +51,7 @@ type PendingSkip = {
 let settings: Settings | undefined;
 let bansByTarget: BansByTarget = {};
 let historyByVideoId: ListeningHistory = {};
+let dailyStats: DailyStats = {};
 let currentTrack: CurrentTrack | undefined;
 let stateLoader: Promise<void> | undefined;
 let trackListening: TrackListening | undefined;
@@ -64,6 +75,7 @@ function loadState(): Promise<void> {
     settings = await loadSettings();
     bansByTarget = await requestBans();
     historyByVideoId = await loadListeningHistory();
+    dailyStats = await loadDailyStats();
   })();
 
   return stateLoader;
@@ -71,6 +83,21 @@ function loadState(): Promise<void> {
 
 function appendLog(event: LogEvent): void {
   void appendToEventLog(event);
+}
+
+function recordAttemptStat(now: number, videoId: string, title: string): void {
+  dailyStats = recordAttempt(dailyStats, { videoId, day: dayFromTimestamp(now), title });
+  saveDailyStats(dailyStats);
+}
+
+function recordDecisionStat(now: number, videoId: string, title: string, decision: Decision): void {
+  dailyStats = recordDecision(dailyStats, { videoId, day: dayFromTimestamp(now), title, decision });
+  saveDailyStats(dailyStats);
+}
+
+function recordListeningStat(now: number, videoId: string, listenedSeconds: number, maxWatchedPercentage: number): void {
+  dailyStats = recordListening(dailyStats, { videoId, day: dayFromTimestamp(now), listenedSeconds, maxWatchedPercentage });
+  saveDailyStats(dailyStats);
 }
 
 function flushListening(now: number, isFinal: boolean) {
@@ -89,6 +116,8 @@ function flushListening(now: number, isFinal: boolean) {
     return;
   }
 
+  const listenedSecondsDelta = Math.max(0, listening.state.listenedSeconds - listening.persistedListenedSeconds);
+
   listening.persistedListenedSeconds = listening.state.listenedSeconds;
   const nextEntry = toHistoryEntry({
     state: listening.state,
@@ -101,6 +130,7 @@ function flushListening(now: number, isFinal: boolean) {
   listening.hasCountedListen = true;
   historyByVideoId = { ...historyByVideoId, [listening.videoId]: nextEntry };
   saveListeningHistory(historyByVideoId);
+  recordListeningStat(now, listening.videoId, listenedSecondsDelta, listening.state.maxWatchedPercentage);
   logProgressWhenDue(listening, now, isFinal);
 }
 
@@ -529,6 +559,7 @@ async function handleWatchEntry(entry: WatchEntry) {
 
   logPendingSkip(now, entry.videoId);
   appendLog(attemptEvent({ now, videoId: entry.videoId, source: entry.source }));
+  recordAttemptStat(now, entry.videoId, entry.title);
 
   const decision = evaluateTrack({
     source: entry.source,
@@ -540,6 +571,7 @@ async function handleWatchEntry(entry: WatchEntry) {
   });
 
   appendLog(decisionEvent({ now, videoId: entry.videoId, decision }));
+  recordDecisionStat(now, entry.videoId, entry.title, decision);
 
   if (decision.action === "play") {
     skipRun = undefined;
@@ -563,9 +595,11 @@ async function handleUserGesture(videoId: string) {
 
   const now = Date.now();
   const channelId = currentTrack?.videoId === videoId ? currentTrack.channelId : "";
+  const title = currentTrack?.videoId === videoId ? currentTrack.title : "";
   const decision = evaluateTrack({ source: "click", videoId, channelId, isLive: false, settings: currentSettings, now });
 
   appendLog(decisionEvent({ now, videoId, decision }));
+  recordDecisionStat(now, videoId, title, decision);
 
   if (decision.action === "skip") {
     void pausePlayback();
@@ -594,12 +628,14 @@ async function skipCurrentTrackWhenBanned() {
   }
 
   const reason = ban.scope === "track" ? "ban-track" : "ban-channel";
+  const decision: Decision = { action: "skip", reason };
 
   entrySequence += 1;
   const sequence = entrySequence;
 
   clearNavigationTimer();
-  appendLog(decisionEvent({ now, videoId: track.videoId, decision: { action: "skip", reason } }));
+  appendLog(decisionEvent({ now, videoId: track.videoId, decision }));
+  recordDecisionStat(now, track.videoId, track.title, decision);
   stopTrackListening(now);
   void startSkip(track.videoId, sequence, currentSettings);
 }
