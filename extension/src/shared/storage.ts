@@ -1,17 +1,13 @@
 import { type Ban, type BansByTarget, pruneExpiredBans, validateBans } from "../core/bans";
+import { type EraseScope, storageKeysToErase } from "../core/erase";
 import { appendEvent, isLogEvent, type LogEvent } from "../core/eventLog";
 import { type ListeningHistory, validateListeningHistory } from "../core/listening";
 import { type Settings, validateSettings } from "../core/settings";
 import { type DailyStatisticsByTrack, validateDailyStatistics } from "../core/statistics";
+import { BANS_KEY, DAILY_STATISTICS_KEY, EVENT_LOG_KEY, LISTENING_HISTORY_KEY, SETTINGS_KEY } from "../core/storageKeys";
 import { type CurrentTrack, isCurrentTrack } from "./currentTrack";
 
-export const SETTINGS_KEY = "settings";
-export const BANS_KEY = "bans";
-
 const CURRENT_TRACK_KEY = "currentTrack";
-const LISTENING_HISTORY_KEY = "listeningHistory";
-const EVENT_LOG_KEY = "eventLog";
-const DAILY_STATISTICS_KEY = "dailyStats";
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 
 export function createWriteQueue() {
@@ -47,6 +43,29 @@ export async function saveSettings(settings: Settings): Promise<Settings> {
   await chrome.storage.local.set({ [SETTINGS_KEY]: validatedSettings });
 
   return validatedSettings;
+}
+
+async function writeClearedListeningHistory(): Promise<void> {
+  await chrome.storage.local.set({ [LISTENING_HISTORY_KEY]: {} });
+}
+
+export async function eraseStoredData(scope: EraseScope): Promise<void> {
+  await writeClearedListeningHistory();
+
+  const storedValues: Record<string, unknown> = await chrome.storage.local.get(null);
+  const keysToErase = storageKeysToErase(scope, Object.keys(storedValues));
+
+  if (keysToErase.length === 0) {
+    return;
+  }
+
+  await chrome.storage.local.remove(keysToErase);
+}
+
+export function discardStoredListeningHistory(): Promise<void> {
+  return enqueueHistoryWrite(async () => {
+    await chrome.storage.local.remove(LISTENING_HISTORY_KEY);
+  });
 }
 
 export async function loadListeningHistory(): Promise<ListeningHistory> {

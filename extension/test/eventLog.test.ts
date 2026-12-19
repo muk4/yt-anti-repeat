@@ -6,6 +6,7 @@ import {
   banEvent,
   decisionEvent,
   exhaustedEvent,
+  historyClearedEvent,
   isLogEvent,
   type LogEvent,
   progressEvent,
@@ -85,6 +86,10 @@ describe("log event builders", () => {
       type: "settings",
       changed: { cooldownMs: 1000 },
     });
+  });
+
+  it("builds a history-cleared marker", () => {
+    expect(historyClearedEvent({ now: 7000 })).toEqual({ t: 7000, type: "history-cleared" });
   });
 });
 

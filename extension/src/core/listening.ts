@@ -111,3 +111,7 @@ export function validateListeningHistory(value: unknown): ListeningHistory {
 
   return history;
 }
+
+export function isEmptyListeningHistory(value: unknown): boolean {
+  return Object.keys(validateListeningHistory(value)).length === 0;
+}

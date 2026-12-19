@@ -21,6 +21,7 @@ type ProgressRecord = { now: number; videoId: string; listenedSeconds: number; m
 type SkipRecord = { now: number; from: string; to: string; via: SkipVia; attempt: number };
 type ExhaustedRecord = { now: number; videoId: string; candidatesChecked: number };
 type SettingsRecord = { now: number; changed: Partial<Settings> };
+type HistoryClearedRecord = { now: number };
 
 export function attemptEvent({ now, videoId, source }: AttemptRecord): LogEvent {
   return { t: now, type: "attempt", videoId, source };
@@ -71,6 +72,10 @@ export function banEvent(ban: Ban): LogEvent {
 
 export function settingsEvent({ now, changed }: SettingsRecord): LogEvent {
   return { t: now, type: "settings", changed };
+}
+
+export function historyClearedEvent({ now }: HistoryClearedRecord): LogEvent {
+  return { t: now, type: "history-cleared" };
 }
 
 export function appendEvent(eventLog: LogEvent[], event: LogEvent): LogEvent[] {

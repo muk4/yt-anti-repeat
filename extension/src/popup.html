@@ -60,15 +60,19 @@
         color: #333;
         font-weight: 600;
       }
-      .ban-buttons {
+      .button-stack {
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
-      .ban-buttons button {
+      .button-stack button {
         padding: 6px 8px;
         font: inherit;
         cursor: pointer;
+      }
+      .button-stack button.armed {
+        border-color: #b00020;
+        color: #b00020;
       }
       .ban-status {
         color: #b45309;
@@ -121,6 +125,9 @@
       .empty[hidden] {
         display: none;
       }
+      .erase-status {
+        color: #15803d;
+      }
     </style>
   </head>
   <body>
@@ -131,7 +138,7 @@
     <p id="enabled-status" data-i18n="statusLoading">Loading...</p>
     <section>
       <p id="current-track-title" class="track-title" data-i18n="noTrackPlaying">Nothing playing</p>
-      <div class="ban-buttons">
+      <div class="button-stack">
         <button id="ban-track-button" type="button" data-i18n="banTrackButton" disabled>Never play this track</button>
         <button id="ban-channel-button" type="button" data-i18n="banChannelButton" disabled>Never play this channel</button>
       </div>
@@ -196,6 +203,14 @@
       <h2 data-i18n="statisticsTitle">Track statistics</h2>
       <p id="statistics-empty" class="empty" data-i18n="statisticsEmpty" hidden>No statistics yet.</p>
       <ul id="track-statistics" class="scroll-list"></ul>
+    </section>
+    <section>
+      <h2 data-i18n="dataTitle">Data</h2>
+      <div class="button-stack">
+        <button id="erase-history-button" type="button" data-i18n="eraseHistoryButton">Erase listening history</button>
+        <button id="erase-all-button" type="button" data-i18n="eraseAllButton">Erase all data</button>
+      </div>
+      <p id="erase-status" class="erase-status" role="status" hidden></p>
     </section>
     <script src="popup.js"></script>
   </body>
