@@ -12,7 +12,9 @@ import {
   recentDecisionEvents,
   settingsEvent,
   skipEvent,
+  trimEventLog,
 } from "../src/core/eventLog";
+import { aggregateTrackStatistics, recordAttempt, recordDecision } from "../src/core/statistics";
 
 describe("log event builders", () => {
   it("stamps an attempt with the supplied time and source", () => {
@@ -96,6 +98,75 @@ describe("appendEvent", () => {
 
     expect(appendEvent(log, second)).toEqual([first, second]);
     expect(log).toEqual([first]);
+  });
+});
+
+function logByteSize(eventLog: LogEvent[]): number {
+  return new TextEncoder().encode(JSON.stringify(eventLog)).length;
+}
+
+function sampleEvents(): LogEvent[] {
+  return [
+    attemptEvent({ now: 1, videoId: "videoA", source: "autoplay" }),
+    decisionEvent({ now: 2, videoId: "videoA", decision: { action: "skip", reason: "cooldown" } }),
+    progressEvent({ now: 3, videoId: "videoB", listenedSeconds: 30, maxWatchedPercentage: 60 }),
+    skipEvent({ now: 4, from: "videoA", to: "videoB", via: "next-button", attempt: 1 }),
+  ];
+}
+
+describe("trimEventLog", () => {
+  it("keeps every event when the serialized log reaches the limit exactly", () => {
+    const eventLog = sampleEvents();
+
+    expect(trimEventLog(eventLog, logByteSize(eventLog))).toEqual(eventLog);
+  });
+
+  it("drops the oldest event when the log is one byte over the limit", () => {
+    const eventLog = sampleEvents();
+
+    expect(trimEventLog(eventLog, logByteSize(eventLog) - 1)).toEqual(eventLog.slice(1));
+  });
+
+  it("keeps the newest events within the limit and in arrival order", () => {
+    const eventLog = sampleEvents();
+    const newestTwo = eventLog.slice(2);
+    const newestThree = eventLog.slice(1);
+    const trimmed = trimEventLog(eventLog, logByteSize(newestThree));
+
+    expect(trimmed).toEqual(newestThree);
+    expect(logByteSize(trimmed)).toBeLessThanOrEqual(logByteSize(newestThree));
+    expect(trimEventLog(eventLog, logByteSize(newestTwo))).toEqual(newestTwo);
+  });
+
+  it("drops an event that alone exceeds the limit", () => {
+    const eventLog = [decisionEvent({ now: 2, videoId: "videoB", decision: { action: "skip", reason: "window-limit" } })];
+
+    expect(logByteSize(eventLog)).toBeGreaterThan(16);
+    expect(trimEventLog(eventLog, 16)).toEqual([]);
+  });
+
+  it.each([0, 1, 2, 1024])("returns no events for an empty log with a limit of %i bytes", (maxBytes) => {
+    expect(trimEventLog([], maxBytes)).toEqual([]);
+  });
+
+  it("leaves the supplied log untouched", () => {
+    const eventLog = sampleEvents();
+
+    trimEventLog(eventLog, 32);
+
+    expect(eventLog).toEqual(sampleEvents());
+  });
+
+  it("keeps the daily statistics aggregates unchanged", () => {
+    const attempted = recordAttempt({}, { videoId: "videoA", day: "2026-12-17", title: "Full track title" });
+    const statistics = recordDecision(attempted, { videoId: "videoA", day: "2026-12-17", decision: { action: "skip", reason: "cooldown" } });
+    const aggregates = aggregateTrackStatistics(statistics);
+    const eventLog = sampleEvents();
+
+    const trimmed = trimEventLog(eventLog, 2);
+
+    expect(trimmed).toEqual([]);
+    expect(aggregateTrackStatistics(statistics)).toEqual(aggregates);
   });
 });
 
