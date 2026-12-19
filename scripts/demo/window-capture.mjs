@@ -28,13 +28,13 @@ function readTimestampLine(line) {
   return { at: Number(at), index };
 }
 
-function buildTimeline(outputDir, frames) {
+function buildTimeline(frames) {
   const output = ["ffconcat version 1.0"];
 
   for (const [position, frame] of frames.entries()) {
     const nextAt = frames[position + 1]?.at ?? frame.at + 33;
     const duration = Math.max(0.02, (nextAt - frame.at) / 1000);
-    const framePath = join(outputDir, `frame-${frame.index}.jpg`).replaceAll("\\", "/");
+    const framePath = `frame-${frame.index}.jpg`;
 
     output.push(`file '${framePath}'`, `duration ${duration.toFixed(3)}`);
   }
@@ -69,8 +69,9 @@ export async function startWindowCapture({ outputDir, framesPerSecond = 30, proc
   );
 
   await waitForFirstFrame(outputDir);
+  const startedAt = Number(await readFile(join(outputDir, "started.txt"), "utf8"));
 
-  return { captureProcess, startedAt: Date.now() };
+  return { captureProcess, startedAt };
 }
 
 export async function stopWindowCapture({ captureProcess }, outputDir) {
@@ -86,7 +87,7 @@ export async function writeFrameTimeline(outputDir) {
     .map(readTimestampLine);
   const timelinePath = join(outputDir, "frames.txt");
 
-  await writeFile(timelinePath, `${buildTimeline(outputDir, frames).join("\n")}\n`, "utf8");
+  await writeFile(timelinePath, `${buildTimeline(frames).join("\n")}\n`, "utf8");
 
   return timelinePath;
 }

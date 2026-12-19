@@ -14,6 +14,7 @@ Everything in this playbook and in new demo assets is in English: title cards, c
 - Record audio. The pause, the silence and the allowed track must be audible.
 - Keep one real-time pass, then add a slow replay for the transition that is too quick to follow.
 - Keep it as short as the ticket needs. The length follows the behavior being shown. The audio may start after the title, the loaded browser and the page load.
+- If recording uncovers something that took significant time and would help the next recording, update this playbook with the finding.
 
 ## Prerequisites
 
@@ -28,14 +29,14 @@ Prepare a temporary profile with `createDemoProfile` and `prepareDemoProfile` fr
 
 `launchDemoBrave` then opens the headful window at 1600x1000 at the top left with `--force-device-scale-factor=1`, `--autoplay-policy=no-user-gesture-required`, `--lang=en` and the unpacked `extension/dist/`, and removes the Playwright defaults that disable the ad block updater and mute the audio.
 
-Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording.
+Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording. Close any extra pages in `browserContext.pages()` and call `page.bringToFront()` before `startWindowCapture`: the prepared profile uses restore-on-startup, so a fresh launch can leave a restored `about:blank` tab in front while the controlled YouTube tab plays in the background.
 
 ## Recording
 
 1. Start with a short title card.
 2. Show the loaded browser with no video for about 3 seconds. The YouTube home page with the toolbar is enough.
 3. Navigate to the video page and let the loading state be visible before the track starts.
-4. Start the audio with `startAudioCapture` after playback has started and stop it with `stopAudioCapture` after the capture.
+4. Start the audio with `startAudioCapture` close to the target playback start (after playback has started, or when the allowed track's play decision is logged before its picture plays) and stop it with `stopAudioCapture` after the capture.
 5. For the threshold demo, create the listening history with real playback: play a few seconds, scrub to about 85 percent, play about 5 seconds more, and then enter the track again as an automatic entry. The scrub and playback are the evidence, not seeded storage.
 6. Enter the repeat through a non-gesture path, such as a programmatic queue row click or the player API. A real tile click is a user gesture and must play by design, so it cannot demonstrate the threshold rule. The queue index comes from the row anchor, not from a hardcoded attribute.
 7. Hold the pause long enough to hear the silence, then hold the first allowed track long enough to hear it play.
@@ -44,14 +45,23 @@ Dismiss the YouTube consent dialog with `dismissYoutubeConsent` before recording
 
 Probe `#movie_player.ad-showing` during the whole recording with `createAdProbe`. If an ad appears, fix the ad block components or the Shields level and record again.
 
+## Deterministic setup
+
+- Use a repeatable source whose contents and order do not change between loads or interactions. Put the scenario in `.artifacts/` and reset extension storage between takes.
+- Prepare the complete relevant state (bans and settings included) through the extension storage contract (`chrome.storage.local.set`, `chrome.storage.session.clear`) and reload the target page so content scripts start from it. Clear `eventLog`, listening history and session state for each take.
+- Poll storage through the extension service worker (`worker.evaluate`) instead of opening the popup or switching tabs; the controlled page must stay in front for the window capture.
+- Choose settings and data that expose the target branch without a race. For example, on a rescue demo use a fixed public playlist, ban its queued tracks, keep one allowed candidate outside the playlist and set `maxSkipAttempts: 1` so one `next` click reaches rescue; let the extension choose the related candidate and read the resulting `skip` event. For an exhaustion demo ban every related candidate too and verify the pause and the `exhausted` event's candidate count.
+
 ## Editing
 
 - Build the video with ffmpeg: title, loaded browser, video page loading, real-time flow, slow replay, badge zoom, restart badge.
-- Use a 3x slow replay of the actual transition. Keep the replay muted and label it.
+- Use a 3x slow replay of the actual transition. Keep the replay muted and label it as muted in its caption.
 - Crop or pad the bottom of the window to hide YouTube performance warnings; keep the URL bar and the queue panel visible.
 - Keep captions short and in English. Label loading, scrub, return, skip and the allowed track.
-- Align the audio with the live segment. Trim or pad using the recorded offsets. Pad silence for the title, the replay and the stills. A `MediaRecorder` WebM carries no duration metadata, so read the length from the offsets, not from the container.
-- Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence.
+- Align audio with the live segment using the capture start from `started.txt` as zero, not the time after the first frame is ready. Follow Recording step 4 for when to start capture and do not capture audio across blocked SPA navigations. Pad leading silence with `adelay` and `apad` so every segment's audio stream starts at 0; never give audio a later stream start with `-itsoffset` before `concat -c copy`, because it writes an edit list that makes players start the music early. If needed, skip the first few hundred milliseconds of audio and add the same amount to `adelay` so sound starts only after the first playing frame is visible. A `MediaRecorder` WebM carries no duration metadata, so read the length from the offsets, not from the container.
+- Concatenate the final segments with the concat filter and re-encode (`concat=n=<number of inputs>:v=1:a=1`) instead of stream copying. Verify the final MP4 by decoding its audio to WAV and checking RMS per second together with `silencedetect`; filters can hide an edit list that players obey.
+- Output H.264 with AAC audio at 1600x900 and 30 fps. The duration follows the evidence. The captured 1600x1000 window crops with `crop=1600:900:0:0,fps=30`; put caption text in files and use `textfile=` in `drawtext` to avoid filter quoting issues.
+- `frames.txt` is relative to its own directory and goes straight into `ffmpeg -f concat -safe 0 -i <capture>/frames.txt`. `started.txt` carries the capture start in Unix milliseconds on the same clock as `timestamps.txt`; use it as zero when aligning audio and phases.
 
 ## Publishing
 

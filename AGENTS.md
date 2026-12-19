@@ -12,7 +12,7 @@ The repo is public. Before `git push`, check that the commit contains no sensiti
 
 ## Rules for agents
 
-This file is the only source of agent rules in the repo.
+This file is the main source of agent rules in the repo. Detailed procedures live in linked files such as `docs/agents/`.
 
 ### No comments
 
@@ -76,7 +76,12 @@ Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review r
 
 - After every file edit, run `npm run format`.
 - Before finishing the task, run `npm run check`, `npx tsc --noEmit`, `npm test` and `npm run build`.
+- Verify the final artifact or deliverable itself, not only intermediate files or tool summaries.
 - GitHub Actions runs those same checks on every push and pull request, plus `npm run verify` after installing Brave on the runner.
+
+### Code review
+
+Before pushing changes to a PR, run the code review process in subagents. Detailed rules are in `REVIEW.md`.
 
 ### Language
 
