@@ -1,11 +1,21 @@
 import { activeBanForTarget, type Ban, type BanScope, type BansByTarget, createBan } from "./core/bans";
+import { DECISION_REASONS, type DecisionReason } from "./core/decision";
 import { fromMilliseconds, isDurationUnit, toMilliseconds } from "./core/duration";
-import { settingsEvent } from "./core/eventLog";
+import { type DecisionLogEvent, type LogEvent, recentDecisionEvents, settingsEvent } from "./core/eventLog";
 import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
+import { aggregateTrackStatistics, type DailyStatisticsByTrack, type DailyTrackStatistics, type TrackStatistics } from "./core/statistics";
 import { requestBan, requestBans } from "./shared/bansMessages";
 import type { CurrentTrack } from "./shared/currentTrack";
-import { translate, translateDocument } from "./shared/i18n";
-import { appendToEventLog, createWriteQueue, loadCurrentTrack, loadSettings, saveSettings } from "./shared/storage";
+import { type MessageKey, translate, translateDocument } from "./shared/i18n";
+import {
+  appendToEventLog,
+  createWriteQueue,
+  loadCurrentTrack,
+  loadDailyStatistics,
+  loadEventLog,
+  loadSettings,
+  saveSettings,
+} from "./shared/storage";
 
 type NumberField = {
   setting: NumberSetting;
@@ -39,6 +49,22 @@ const trackTitle = queryRequired<HTMLParagraphElement>("#current-track-title");
 const banTrackButton = queryRequired<HTMLButtonElement>("#ban-track-button");
 const banChannelButton = queryRequired<HTMLButtonElement>("#ban-channel-button");
 const banStatus = queryRequired<HTMLParagraphElement>("#ban-status");
+const recentDecisionsList = queryRequired<HTMLUListElement>("#recent-decisions");
+const decisionsEmpty = queryRequired<HTMLParagraphElement>("#decisions-empty");
+const trackStatisticsElement = queryRequired<HTMLUListElement>("#track-statistics");
+const statisticsEmpty = queryRequired<HTMLParagraphElement>("#statistics-empty");
+
+const RECENT_DECISIONS_LIMIT = 20;
+const REASON_MESSAGE_KEYS: Record<DecisionReason, MessageKey> = {
+  fresh: "reasonFresh",
+  "user-gesture": "reasonUserGesture",
+  resumed: "reasonResumed",
+  live: "reasonLive",
+  cooldown: "reasonCooldown",
+  "window-limit": "reasonWindowLimit",
+  "ban-track": "reasonBanTrack",
+  "ban-channel": "reasonBanChannel",
+};
 
 const thresholdField: NumberField = {
   setting: "thresholdPercentage",
@@ -100,6 +126,143 @@ function renderBanStatus(blockingBan: Ban | undefined) {
   if (blockingBan !== undefined) {
     banStatus.textContent = translate("bannedUntil", formatExpiryDate(blockingBan.expiresAt));
   }
+}
+
+function createTextElement(className: string, text: string): HTMLSpanElement {
+  const element = document.createElement("span");
+
+  element.className = className;
+  element.textContent = text;
+
+  return element;
+}
+
+function formatDecisionTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleString(chrome.i18n.getUILanguage(), { dateStyle: "short", timeStyle: "short" });
+}
+
+function trackTitlesByVideoId(trackStatisticsList: TrackStatistics[]): Record<string, string> {
+  const titleByVideoId: Record<string, string> = {};
+
+  for (const trackStatistics of trackStatisticsList) {
+    titleByVideoId[trackStatistics.videoId] = trackStatistics.title;
+  }
+
+  return titleByVideoId;
+}
+
+function appendTitleAndId(item: HTMLLIElement, title: string, videoId: string) {
+  item.append(createTextElement("entry-title", title || videoId));
+
+  if (title !== "") {
+    item.append(createTextElement("entry-id", videoId));
+  }
+}
+
+function createDecisionItem(event: DecisionLogEvent, titleByVideoId: Record<string, string>): HTMLLIElement {
+  const actionKey = event.action === "play" ? "decisionPlayed" : "decisionSkipped";
+  const item = document.createElement("li");
+
+  item.className = "entry";
+  appendTitleAndId(item, titleByVideoId[event.videoId] ?? "", event.videoId);
+  item.append(
+    createTextElement("entry-detail", translate(actionKey, translate(REASON_MESSAGE_KEYS[event.reason]))),
+    createTextElement("entry-meta", formatDecisionTime(event.t)),
+  );
+
+  return item;
+}
+
+function renderRecentDecisions(eventLog: LogEvent[], trackStatisticsList: TrackStatistics[]) {
+  const titleByVideoId = trackTitlesByVideoId(trackStatisticsList);
+  const decisionEvents = recentDecisionEvents(eventLog, RECENT_DECISIONS_LIMIT);
+  const fragment = document.createDocumentFragment();
+
+  for (const event of decisionEvents) {
+    fragment.append(createDecisionItem(event, titleByVideoId));
+  }
+
+  recentDecisionsList.replaceChildren(fragment);
+  decisionsEmpty.hidden = decisionEvents.length > 0;
+}
+
+function formatPercentage(percentage: number): string {
+  return String(Math.round(percentage * 10) / 10);
+}
+
+function totalBlocked(blocked: Partial<Record<DecisionReason, number>>): number {
+  return DECISION_REASONS.reduce((total, reason) => total + (blocked[reason] ?? 0), 0);
+}
+
+function formatBlockedReasons(blocked: Partial<Record<DecisionReason, number>>): string {
+  const reasonCounts = DECISION_REASONS.flatMap((reason) => {
+    const count = blocked[reason] ?? 0;
+
+    if (count === 0) {
+      return [];
+    }
+
+    return [translate("trackStatisticsReasonCount", [translate(REASON_MESSAGE_KEYS[reason]), String(count)])];
+  });
+
+  return reasonCounts.length > 0 ? reasonCounts.join(", ") : translate("trackStatisticsNoBlocks");
+}
+
+function createDailyStatisticsLine(dailyStatistics: DailyTrackStatistics): HTMLSpanElement {
+  return createTextElement(
+    "entry-daily",
+    translate("trackStatisticsDailyLine", [
+      dailyStatistics.day,
+      String(dailyStatistics.attempts),
+      String(totalBlocked(dailyStatistics.blocked)),
+      formatBlockedReasons(dailyStatistics.blocked),
+      String(dailyStatistics.played),
+      formatPercentage(dailyStatistics.maxWatchedPercentage),
+      String(Math.round(dailyStatistics.listenedSeconds)),
+    ]),
+  );
+}
+
+function sortedDailyStatistics(dailyStatistics: DailyStatisticsByTrack, videoId: string): DailyTrackStatistics[] {
+  return Object.values(dailyStatistics[videoId] ?? {}).sort((first, second) => first.day.localeCompare(second.day));
+}
+
+function createTrackStatisticsItem(trackStatistics: TrackStatistics, dailyRecords: DailyTrackStatistics[]): HTMLLIElement {
+  const item = document.createElement("li");
+  const counts = translate("trackStatisticsCounts", [
+    String(trackStatistics.attempts),
+    String(trackStatistics.blocked),
+    String(trackStatistics.played),
+  ]);
+  const listening = translate("trackStatisticsListening", [
+    formatPercentage(trackStatistics.maxWatchedPercentage),
+    String(Math.round(trackStatistics.listenedSeconds)),
+  ]);
+
+  item.className = "entry";
+  appendTitleAndId(item, trackStatistics.title, trackStatistics.videoId);
+  item.append(
+    createTextElement("entry-detail", counts),
+    createTextElement("entry-detail", listening),
+    createTextElement("entry-detail", translate("trackStatisticsDays", trackStatistics.days.join(", "))),
+  );
+
+  for (const dailyRecord of dailyRecords) {
+    item.append(createDailyStatisticsLine(dailyRecord));
+  }
+
+  return item;
+}
+
+function renderTrackStatistics(dailyStatistics: DailyStatisticsByTrack, trackStatisticsList: TrackStatistics[]) {
+  const fragment = document.createDocumentFragment();
+
+  for (const trackStatistics of trackStatisticsList) {
+    fragment.append(createTrackStatisticsItem(trackStatistics, sortedDailyStatistics(dailyStatistics, trackStatistics.videoId)));
+  }
+
+  trackStatisticsElement.replaceChildren(fragment);
+  statisticsEmpty.hidden = trackStatisticsList.length > 0;
 }
 
 function renderCurrentTrack() {
@@ -250,6 +413,11 @@ async function loadPopup() {
   bansByTarget = await requestBans();
   currentTrack = await loadCurrentTrack();
   renderCurrentTrack();
+  const [eventLog, dailyStatistics] = await Promise.all([loadEventLog(), loadDailyStatistics()]);
+  const trackStatisticsList = aggregateTrackStatistics(dailyStatistics);
+
+  renderRecentDecisions(eventLog, trackStatisticsList);
+  renderTrackStatistics(dailyStatistics, trackStatisticsList);
 }
 
 void loadPopup();

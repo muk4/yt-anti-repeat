@@ -61,5 +61,65 @@
   },
   "bannedUntil": {
     "message": "Zablokowane do $1."
+  },
+  "recentDecisionsTitle": {
+    "message": "Ostatnie decyzje"
+  },
+  "recentDecisionsEmpty": {
+    "message": "Brak decyzji."
+  },
+  "statisticsTitle": {
+    "message": "Statystyki utworów"
+  },
+  "statisticsEmpty": {
+    "message": "Brak statystyk."
+  },
+  "decisionPlayed": {
+    "message": "Odtworzono: $1"
+  },
+  "decisionSkipped": {
+    "message": "Pominięto: $1"
+  },
+  "reasonFresh": {
+    "message": "Nowy"
+  },
+  "reasonUserGesture": {
+    "message": "Wybór użytkownika"
+  },
+  "reasonResumed": {
+    "message": "Wznowienie"
+  },
+  "reasonLive": {
+    "message": "Na żywo"
+  },
+  "reasonCooldown": {
+    "message": "Odstęp"
+  },
+  "reasonWindowLimit": {
+    "message": "Limit okna"
+  },
+  "reasonBanTrack": {
+    "message": "Zablokowany utwór"
+  },
+  "reasonBanChannel": {
+    "message": "Zablokowany kanał"
+  },
+  "trackStatisticsCounts": {
+    "message": "Próby startu: $1, zablokowane: $2, odtworzenia: $3"
+  },
+  "trackStatisticsListening": {
+    "message": "Maks. odsłuchane: $1%, czas słuchania: $2 s"
+  },
+  "trackStatisticsDays": {
+    "message": "Dni startu: $1"
+  },
+  "trackStatisticsDailyLine": {
+    "message": "$1: $2 prób, $3 zablokowane ($4), $5 odtworzeń, maks. $6%, $7 s"
+  },
+  "trackStatisticsReasonCount": {
+    "message": "$1: $2"
+  },
+  "trackStatisticsNoBlocks": {
+    "message": "brak"
   }
 }

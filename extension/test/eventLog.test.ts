@@ -9,6 +9,7 @@ import {
   isLogEvent,
   type LogEvent,
   progressEvent,
+  recentDecisionEvents,
   settingsEvent,
   skipEvent,
 } from "../src/core/eventLog";
@@ -114,5 +115,34 @@ describe("isLogEvent", () => {
     ["a string type value", { t: 1, type: 2 }],
   ])("rejects %s", (_label, value) => {
     expect(isLogEvent(value)).toBe(false);
+  });
+});
+
+describe("recentDecisionEvents", () => {
+  it("returns only decisions, newest first, limited to the requested count", () => {
+    const first = decisionEvent({ now: 1, videoId: "videoA", decision: { action: "play", reason: "fresh" } });
+    const second = decisionEvent({ now: 2, videoId: "videoB", decision: { action: "skip", reason: "cooldown" } });
+    const third = decisionEvent({ now: 3, videoId: "videoC", decision: { action: "skip", reason: "ban-track" } });
+    const log = [
+      first,
+      attemptEvent({ now: 4, videoId: "videoD", source: "autoplay" }),
+      second,
+      progressEvent({ now: 5, videoId: "videoB", listenedSeconds: 2, maxWatchedPercentage: 10 }),
+      third,
+    ];
+
+    expect(recentDecisionEvents(log, 2)).toEqual([third, second]);
+  });
+
+  it.each([0, -1])("returns no decisions for a limit of %i", (limit) => {
+    const log = [decisionEvent({ now: 1, videoId: "videoA", decision: { action: "play", reason: "fresh" } })];
+
+    expect(recentDecisionEvents(log, limit)).toEqual([]);
+  });
+
+  it("returns an empty list when the log has no decisions", () => {
+    const log = [attemptEvent({ now: 1, videoId: "videoA", source: "autoplay" })];
+
+    expect(recentDecisionEvents(log, 10)).toEqual([]);
   });
 });

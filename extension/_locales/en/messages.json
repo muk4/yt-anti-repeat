@@ -61,5 +61,65 @@
   },
   "bannedUntil": {
     "message": "Blocked until $1."
+  },
+  "recentDecisionsTitle": {
+    "message": "Recent decisions"
+  },
+  "recentDecisionsEmpty": {
+    "message": "No decisions yet."
+  },
+  "statisticsTitle": {
+    "message": "Track statistics"
+  },
+  "statisticsEmpty": {
+    "message": "No statistics yet."
+  },
+  "decisionPlayed": {
+    "message": "Played: $1"
+  },
+  "decisionSkipped": {
+    "message": "Skipped: $1"
+  },
+  "reasonFresh": {
+    "message": "Fresh"
+  },
+  "reasonUserGesture": {
+    "message": "Chosen by you"
+  },
+  "reasonResumed": {
+    "message": "Resumed"
+  },
+  "reasonLive": {
+    "message": "Live"
+  },
+  "reasonCooldown": {
+    "message": "Cooldown"
+  },
+  "reasonWindowLimit": {
+    "message": "Window limit"
+  },
+  "reasonBanTrack": {
+    "message": "Banned track"
+  },
+  "reasonBanChannel": {
+    "message": "Banned channel"
+  },
+  "trackStatisticsCounts": {
+    "message": "Start attempts: $1, blocked: $2, plays: $3"
+  },
+  "trackStatisticsListening": {
+    "message": "Max watched: $1%, listening time: $2 s"
+  },
+  "trackStatisticsDays": {
+    "message": "Start days: $1"
+  },
+  "trackStatisticsDailyLine": {
+    "message": "$1: $2 attempts, $3 blocked ($4), $5 plays, max $6%, $7 s"
+  },
+  "trackStatisticsReasonCount": {
+    "message": "$1: $2"
+  },
+  "trackStatisticsNoBlocks": {
+    "message": "none"
   }
 }
