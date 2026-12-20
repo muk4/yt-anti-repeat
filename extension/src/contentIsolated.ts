@@ -62,7 +62,6 @@ let navigationTimer: number | undefined;
 let lastSampleAt = 0;
 let entrySequence = 0;
 let nextRequestId = 1;
-let historyEraseCount = 0;
 
 const pendingCommands = new Map<number, (result: CommandResult) => void>();
 
@@ -72,13 +71,9 @@ function isRunActive(run: SkipRun, sequence: number): boolean {
 
 function loadState(): Promise<void> {
   stateLoader ??= (async () => {
-    const eraseCount = historyEraseCount;
-
     settings = await loadSettings();
     bansByTarget = await requestBans();
-    const storedHistory = await loadListeningHistory();
-
-    historyByVideoId = eraseCount === historyEraseCount ? storedHistory : {};
+    historyByVideoId = await loadListeningHistory();
   })();
 
   return stateLoader;
@@ -216,8 +211,9 @@ function createTrackListening(videoId: string, maxWatchedPercentage: number, now
   };
 }
 
-function forgetListeningHistory(now: number) {
-  historyEraseCount += 1;
+async function clearListeningAfterErase(now: number) {
+  await loadState();
+
   historyByVideoId = {};
 
   if (trackListening === undefined) {
@@ -695,6 +691,13 @@ window.addEventListener("message", (event) => {
   resolveCommand(message);
 });
 
+async function applyBansChange(value: unknown) {
+  await loadState();
+
+  bansByTarget = validateBans(value);
+  await skipCurrentTrackWhenBanned();
+}
+
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "local") {
     return;
@@ -718,14 +721,13 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   const bansChange = changes[BANS_KEY];
 
   if (bansChange) {
-    bansByTarget = validateBans(bansChange.newValue);
-    void skipCurrentTrackWhenBanned();
+    void applyBansChange(bansChange.newValue);
   }
 
   const historyChange = changes[LISTENING_HISTORY_KEY];
 
   if (historyChange && isEmptyListeningHistory(historyChange.newValue)) {
-    forgetListeningHistory(Date.now());
+    void clearListeningAfterErase(Date.now());
     void discardStoredListeningHistory();
   }
 });
