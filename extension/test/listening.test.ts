@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   accumulateListening,
   type HistoryEntry,
+  isEmptyListeningHistory,
   type ListeningSample,
   type ListeningState,
   type ListenRecord,
@@ -173,5 +174,19 @@ describe("validateListeningHistory", () => {
     });
 
     expect(history).toEqual({ validTrack: { listenTimesMs: [100, 200], maxWatchedPercentage: 80 } });
+  });
+});
+
+describe("isEmptyListeningHistory", () => {
+  it.each([
+    ["a missing value", undefined],
+    ["an empty map", {}],
+    ["only corrupted entries", { broken: { lastPlayedAt: 1 } }],
+  ])("treats %s as cleared", (_label, value) => {
+    expect(isEmptyListeningHistory(value)).toBe(true);
+  });
+
+  it("sees valid entries as present", () => {
+    expect(isEmptyListeningHistory({ videoA: { listenTimesMs: [100], maxWatchedPercentage: 50 } })).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import type { BansByTarget } from "./core/bans";
 import { banEvent } from "./core/eventLog";
 import { recordAttempt, recordDecision, recordListening } from "./core/statistics";
-import { formatBadgeText, isRecordSkipMessage } from "./shared/badge";
+import { formatBadgeText, isRecordSkipMessage, isResetSkipCountMessage } from "./shared/badge";
 import { type BansRequest, isBansRequest, LOAD_BANS_MESSAGE } from "./shared/bansMessages";
 import { isClearCurrentTrackMessage, isCurrentTrackMessage } from "./shared/currentTrack";
 import { isStatisticsMessage, type StatisticsMessage } from "./shared/statisticsMessages";
@@ -20,6 +20,11 @@ import {
 
 async function showSkipCount(skipCount: number): Promise<void> {
   await chrome.action.setBadgeText({ text: formatBadgeText(skipCount) });
+}
+
+async function clearSessionSkipCount(): Promise<void> {
+  await resetSessionSkipCount();
+  await showSkipCount(0);
 }
 
 async function answerBansRequest(request: BansRequest): Promise<BansByTarget> {
@@ -63,8 +68,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
-  await resetSessionSkipCount();
-  await showSkipCount(0);
+  await clearSessionSkipCount();
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -76,6 +80,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (isRecordSkipMessage(message)) {
     void recordSessionSkip().then(showSkipCount);
+
+    return false;
+  }
+
+  if (isResetSkipCountMessage(message)) {
+    void clearSessionSkipCount();
 
     return false;
   }

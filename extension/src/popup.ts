@@ -1,15 +1,18 @@
 import { activeBanForTarget, type Ban, type BanScope, type BansByTarget, createBan } from "./core/bans";
 import { DECISION_REASONS, type DecisionReason } from "./core/decision";
 import { fromMilliseconds, isDurationUnit, toMilliseconds } from "./core/duration";
-import { type DecisionLogEvent, type LogEvent, recentDecisionEvents, settingsEvent } from "./core/eventLog";
+import type { EraseScope } from "./core/erase";
+import { type DecisionLogEvent, historyClearedEvent, type LogEvent, recentDecisionEvents, settingsEvent } from "./core/eventLog";
 import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
 import { aggregateTrackStatistics, type DailyStatisticsByTrack, type DailyTrackStatistics, type TrackStatistics } from "./core/statistics";
+import { requestSkipCountReset } from "./shared/badge";
 import { requestBan, requestBans } from "./shared/bansMessages";
 import type { CurrentTrack } from "./shared/currentTrack";
 import { type MessageKey, translate, translateDocument } from "./shared/i18n";
 import {
   appendToEventLog,
   createWriteQueue,
+  eraseStoredData,
   loadCurrentTrack,
   loadDailyStatistics,
   loadEventLog,
@@ -30,6 +33,13 @@ type DurationField = {
   unitSelect: HTMLSelectElement;
   error: HTMLElement;
   range: NumberRange;
+};
+
+type EraseAction = {
+  scope: EraseScope;
+  button: HTMLButtonElement;
+  labelKey: MessageKey;
+  doneKey: MessageKey;
 };
 
 function queryRequired<ElementType extends Element>(selector: string): ElementType {
@@ -53,8 +63,12 @@ const recentDecisionsList = queryRequired<HTMLUListElement>("#recent-decisions")
 const decisionsEmpty = queryRequired<HTMLParagraphElement>("#decisions-empty");
 const trackStatisticsElement = queryRequired<HTMLUListElement>("#track-statistics");
 const statisticsEmpty = queryRequired<HTMLParagraphElement>("#statistics-empty");
+const eraseHistoryButton = queryRequired<HTMLButtonElement>("#erase-history-button");
+const eraseAllButton = queryRequired<HTMLButtonElement>("#erase-all-button");
+const eraseStatus = queryRequired<HTMLParagraphElement>("#erase-status");
 
 const RECENT_DECISIONS_LIMIT = 20;
+const ERASE_CONFIRM_TIMEOUT_MS = 5000;
 const REASON_MESSAGE_KEYS: Record<DecisionReason, MessageKey> = {
   fresh: "reasonFresh",
   "user-gesture": "reasonUserGesture",
@@ -106,6 +120,11 @@ const windowLengthField: DurationField = {
 const numberFields = [thresholdField, windowCountField, attemptsField];
 const durationFields = [cooldownField, windowLengthField];
 const enqueueSettingsWrite = createWriteQueue();
+const eraseActions: EraseAction[] = [
+  { scope: "history", button: eraseHistoryButton, labelKey: "eraseHistoryButton", doneKey: "eraseHistoryDone" },
+  { scope: "all", button: eraseAllButton, labelKey: "eraseAllButton", doneKey: "eraseAllDone" },
+];
+const disarmTimerByButton = new Map<HTMLButtonElement, number>();
 
 let settings: Settings | undefined;
 let bansByTarget: BansByTarget = {};
@@ -376,6 +395,70 @@ function renderSettings(currentSettings: Settings) {
   settingsFields.disabled = false;
 }
 
+async function loadDecisionViews() {
+  const [eventLog, dailyStatistics] = await Promise.all([loadEventLog(), loadDailyStatistics()]);
+  const trackStatisticsList = aggregateTrackStatistics(dailyStatistics);
+
+  renderRecentDecisions(eventLog, trackStatisticsList);
+  renderTrackStatistics(dailyStatistics, trackStatisticsList);
+}
+
+function disarmEraseButton(action: EraseAction) {
+  const timer = disarmTimerByButton.get(action.button);
+
+  if (timer !== undefined) {
+    window.clearTimeout(timer);
+    disarmTimerByButton.delete(action.button);
+  }
+
+  action.button.classList.remove("armed");
+  action.button.textContent = translate(action.labelKey);
+}
+
+function armEraseButton(action: EraseAction) {
+  for (const otherAction of eraseActions) {
+    disarmEraseButton(otherAction);
+  }
+
+  disarmTimerByButton.set(
+    action.button,
+    window.setTimeout(() => disarmEraseButton(action), ERASE_CONFIRM_TIMEOUT_MS),
+  );
+  action.button.classList.add("armed");
+  action.button.textContent = translate("eraseConfirmButton");
+}
+
+function isEraseArmed(action: EraseAction): boolean {
+  return disarmTimerByButton.has(action.button);
+}
+
+async function eraseData(action: EraseAction) {
+  await eraseStoredData(action.scope);
+
+  if (action.scope === "history") {
+    await appendToEventLog(historyClearedEvent({ now: Date.now() }));
+  } else {
+    bansByTarget = {};
+    await requestSkipCountReset();
+    renderCurrentTrack();
+  }
+
+  eraseStatus.textContent = translate(action.doneKey);
+  eraseStatus.hidden = false;
+  await loadDecisionViews();
+}
+
+function handleEraseClick(action: EraseAction) {
+  if (isEraseArmed(action)) {
+    disarmEraseButton(action);
+    void eraseData(action);
+
+    return;
+  }
+
+  armEraseButton(action);
+}
+
 document.documentElement.lang = chrome.i18n.getUILanguage();
 translateDocument(document);
 
@@ -393,6 +476,10 @@ banTrackButton.addEventListener("click", () => {
 banChannelButton.addEventListener("click", () => {
   void banCurrentTarget("channel");
 });
+
+for (const action of eraseActions) {
+  action.button.addEventListener("click", () => handleEraseClick(action));
+}
 
 for (const field of numberFields) {
   field.input.addEventListener("change", () => handleNumberFieldChange(field));
@@ -413,11 +500,7 @@ async function loadPopup() {
   bansByTarget = await requestBans();
   currentTrack = await loadCurrentTrack();
   renderCurrentTrack();
-  const [eventLog, dailyStatistics] = await Promise.all([loadEventLog(), loadDailyStatistics()]);
-  const trackStatisticsList = aggregateTrackStatistics(dailyStatistics);
-
-  renderRecentDecisions(eventLog, trackStatisticsList);
-  renderTrackStatistics(dailyStatistics, trackStatisticsList);
+  await loadDecisionViews();
 }
 
 void loadPopup();

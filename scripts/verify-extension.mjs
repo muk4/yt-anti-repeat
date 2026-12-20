@@ -26,10 +26,12 @@ const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
 const CURRENT_TRACK_KEY = "currentTrack";
 const BANS_KEY = "bans";
 const EVENT_LOG_KEY = "eventLog";
+const LISTENING_HISTORY_KEY = "listeningHistory";
 const DAILY_STATISTICS_KEY = "dailyStats";
 const RECORD_SKIP_MESSAGE = { kind: "yt-anti-repeat:record-skip" };
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+const ERASE_CONFIRM_TIMEOUT_MS = 7000;
 const EVENT_LOG_LIMIT_BYTES = 512 * 1024;
 const SEEDED_EVENT_COUNT = 12000;
 const STORAGE_WAIT_TIMEOUT_MS = 30000;
@@ -111,7 +113,7 @@ async function assertMarkupFallback() {
   assert.ok(messageKeys.length > 0, "Popup markup must bind its text to locale keys");
 
   for (const language of ["en", "pl"]) {
-    const messages = JSON.parse(await readFile(join(distDir, `_locales/${language}/messages.json`), "utf8"));
+    const messages = await readLocaleMessages(language);
 
     for (const key of messageKeys) {
       assert.ok(key in messages, `Missing the ${key} key in the ${language} locale`);
@@ -178,7 +180,7 @@ async function assertLocalizedPopup(page, expectedPopup) {
 }
 
 async function assertBoundTexts(page, language) {
-  const messages = JSON.parse(await readFile(join(distDir, `_locales/${language === "pl" ? "pl" : "en"}/messages.json`), "utf8"));
+  const messages = await readLocaleMessages(language);
   const boundTexts = await page.evaluate(() =>
     [...document.querySelectorAll("[data-i18n]")].map((element) => ({
       id: element.id,
@@ -518,6 +520,96 @@ function assertNoRuntimeErrors() {
   assert.deepEqual(runtimeErrors, [], `Runtime errors:\n${runtimeErrors.join("\n")}`);
 }
 
+function readLocalKeys(page) {
+  return page.evaluate(async () => Object.keys(await chrome.storage.local.get(null)).sort());
+}
+
+function seedListeningData(page) {
+  return page.evaluate(
+    async ({ historyKey, statisticsKey, now }) => {
+      await chrome.storage.local.set({
+        [historyKey]: { videoA: { listenTimesMs: [now], maxWatchedPercentage: 100 } },
+        [statisticsKey]: {
+          videoA: {
+            "2026-01-01": {
+              videoId: "videoA",
+              title: "Seeded track",
+              day: "2026-01-01",
+              attempts: 1,
+              blocked: {},
+              played: 1,
+              listenedSeconds: 42,
+              maxWatchedPercentage: 100,
+            },
+          },
+        },
+      });
+    },
+    { historyKey: LISTENING_HISTORY_KEY, statisticsKey: DAILY_STATISTICS_KEY, now: Date.now() },
+  );
+}
+
+async function readLocaleMessages(language) {
+  return JSON.parse(await readFile(join(distDir, `_locales/${language === "pl" ? "pl" : "en"}/messages.json`), "utf8"));
+}
+
+async function assertEraseFlow(page, language) {
+  const messages = await readLocaleMessages(language);
+  const historyLabel = messages.eraseHistoryButton.message;
+  const allLabel = messages.eraseAllButton.message;
+  const confirmLabel = messages.eraseConfirmButton.message;
+
+  await seedListeningData(page);
+  await recordSkips(page, 2);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#settings-fields")?.disabled === false);
+  assert.equal(await page.locator("#enabled-toggle").isChecked(), false, "Erasing must work with the master switch off");
+
+  const settingsBefore = await readStoredSettings(page);
+
+  await page.locator("#erase-history-button").click();
+  assert.equal(await page.locator("#erase-history-button").textContent(), confirmLabel, "The first click must arm the history erase");
+
+  const historyBeforeErase = await page.evaluate(async (key) => chrome.storage.local.get(key), LISTENING_HISTORY_KEY);
+
+  assert.ok(historyBeforeErase[LISTENING_HISTORY_KEY]?.videoA, "The first click must not erase the history");
+  await page.waitForFunction((label) => document.querySelector("#erase-history-button")?.textContent === label, historyLabel, {
+    timeout: ERASE_CONFIRM_TIMEOUT_MS,
+  });
+
+  await page.locator("#erase-history-button").click();
+  await page.locator("#erase-history-button").click();
+  await page.waitForFunction((label) => document.querySelector("#erase-status")?.textContent === label, messages.eraseHistoryDone.message);
+
+  const afterHistory = await page.evaluate(
+    async (keys) => chrome.storage.local.get(keys),
+    [LISTENING_HISTORY_KEY, BANS_KEY, DAILY_STATISTICS_KEY, EVENT_LOG_KEY, "settings"],
+  );
+
+  assert.equal(afterHistory[LISTENING_HISTORY_KEY], undefined, "Erasing the history must remove its entries");
+  assert.ok(Object.keys(afterHistory[BANS_KEY] ?? {}).length > 0, "Erasing the history must keep the bans");
+  assert.ok(afterHistory[DAILY_STATISTICS_KEY]?.videoA, "Erasing the history must keep the statistics");
+  assert.equal(afterHistory[EVENT_LOG_KEY].at(-1)?.type, "history-cleared", "Erasing the history must log the event");
+  assert.deepEqual(afterHistory.settings, settingsBefore, "Erasing the history must not change the settings");
+  assert.equal(await readBadgeText(page), "2", "Erasing the history must keep the session counter");
+
+  await page.locator("#erase-all-button").click();
+  assert.equal(await page.locator("#erase-all-button").textContent(), confirmLabel, "The first click must arm the full reset");
+  await page.locator("#erase-all-button").click();
+  await page.waitForFunction((label) => document.querySelector("#erase-status")?.textContent === label, messages.eraseAllDone.message);
+  await page.waitForFunction(async ({ key }) => ((await chrome.storage.session.get(key))[key] ?? 0) === 0, { key: SESSION_SKIP_COUNT_KEY });
+
+  assert.deepEqual(await readLocalKeys(page), ["settings"], "A full reset must keep only the settings");
+  assert.deepEqual(await readStoredSettings(page), settingsBefore, "A full reset must not change the settings");
+  assert.equal(await readBadgeText(page), "", "A full reset must clear the badge");
+
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#settings-fields")?.disabled === false);
+  assert.equal(await page.locator("#erase-status").isVisible(), false, "The confirmation must disappear when the popup closes");
+  assert.equal(await page.locator("#erase-history-button").textContent(), historyLabel, "The armed label must not survive the popup");
+  assert.equal(await page.locator("#erase-all-button").textContent(), allLabel, "The armed label must not survive the popup");
+}
+
 async function verifyLocale(braveExecutablePath, locale) {
   const profileDir = await mkdtemp(join(tmpdir(), `yt-anti-repeat-verify-${locale.language}-`));
   let browserContext;
@@ -560,7 +652,9 @@ async function verifyLocale(braveExecutablePath, locale) {
     await assertSettingsLog(page);
     await captureScreenshot(page, `popup-${locale.language}-after-restart.png`);
     await assertCorruptedSettingsFallback(page);
-    console.log(`${locale.description}: popup texts and settings survived a restart`);
+    await assertEraseFlow(page, locale.language);
+    await captureScreenshot(page, `popup-${locale.language}-erased.png`);
+    console.log(`${locale.description}: popup texts, settings and erasing survived a restart`);
   } finally {
     if (browserContext) {
       await browserContext.close().catch(() => {});

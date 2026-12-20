@@ -121,5 +121,23 @@
   },
   "trackStatisticsNoBlocks": {
     "message": "brak"
+  },
+  "dataTitle": {
+    "message": "Dane"
+  },
+  "eraseHistoryButton": {
+    "message": "Wyczyść historię słuchania"
+  },
+  "eraseAllButton": {
+    "message": "Wyczyść wszystkie dane"
+  },
+  "eraseConfirmButton": {
+    "message": "Potwierdź"
+  },
+  "eraseHistoryDone": {
+    "message": "Historia wyczyszczona."
+  },
+  "eraseAllDone": {
+    "message": "Wszystkie dane wyczyszczone."
   }
 }

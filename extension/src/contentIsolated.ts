@@ -1,16 +1,24 @@
 import { type BansByTarget, findActiveBan, validateBans } from "./core/bans";
 import { type Decision, type EntrySource, evaluate } from "./core/decision";
 import { attemptEvent, decisionEvent, exhaustedEvent, type LogEvent, progressEvent, type SkipVia, skipEvent } from "./core/eventLog";
-import { accumulateListening, type ListeningHistory, type ListeningState, startListeningState, toHistoryEntry } from "./core/listening";
+import {
+  accumulateListening,
+  isEmptyListeningHistory,
+  type ListeningHistory,
+  type ListeningState,
+  startListeningState,
+  toHistoryEntry,
+} from "./core/listening";
 import { type Settings, validateSettings } from "./core/settings";
 import { canRunRelatedRescue, planQueueStep, planRelatedRescue, type QueueRow, type RelatedCandidate } from "./core/skip";
 import { dayFromTimestamp } from "./core/statistics";
+import { BANS_KEY, LISTENING_HISTORY_KEY, SETTINGS_KEY } from "./core/storageKeys";
 import { RECORD_SKIP_MESSAGE } from "./shared/badge";
 import { requestBans } from "./shared/bansMessages";
 import { type CommandResult, type PlayerCommand, postToMainWorld, readMainToIsolated, type WatchEntry } from "./shared/bridge";
 import { CLEAR_CURRENT_TRACK_MESSAGE, CURRENT_TRACK_MESSAGE, type CurrentTrack } from "./shared/currentTrack";
 import { RECORD_STATISTICS_MESSAGE, type StatisticsMessage } from "./shared/statisticsMessages";
-import { appendToEventLog, BANS_KEY, loadListeningHistory, loadSettings, SETTINGS_KEY, saveListeningHistory } from "./shared/storage";
+import { appendToEventLog, discardStoredListeningHistory, loadListeningHistory, loadSettings, saveListeningHistory } from "./shared/storage";
 
 const MEASUREMENT_INTERVAL_MS = 1000;
 const HISTORY_FLUSH_INTERVAL_MS = 5000;
@@ -187,18 +195,33 @@ function stopTrackListening(now: number) {
 }
 
 function startTrackListening(videoId: string, now: number) {
-  const previousEntry = historyByVideoId[videoId];
+  trackListening = createTrackListening(videoId, historyByVideoId[videoId]?.maxWatchedPercentage ?? 0, now);
+  lastSampleAt = now;
+  measurementTimer = window.setInterval(measurePlayback, MEASUREMENT_INTERVAL_MS);
+}
 
-  trackListening = {
+function createTrackListening(videoId: string, maxWatchedPercentage: number, now: number): TrackListening {
+  return {
     videoId,
-    state: startListeningState(previousEntry?.maxWatchedPercentage ?? 0),
+    state: startListeningState(maxWatchedPercentage),
     persistedListenedSeconds: 0,
     hasCountedListen: false,
     lastFlushedAt: now,
     lastProgressLoggedAt: now,
   };
+}
+
+async function clearListeningAfterErase(now: number) {
+  await loadState();
+
+  historyByVideoId = {};
+
+  if (trackListening === undefined) {
+    return;
+  }
+
+  trackListening = createTrackListening(trackListening.videoId, 0, now);
   lastSampleAt = now;
-  measurementTimer = window.setInterval(measurePlayback, MEASUREMENT_INTERVAL_MS);
 }
 
 function wait(delayMs: number): Promise<void> {
@@ -668,6 +691,13 @@ window.addEventListener("message", (event) => {
   resolveCommand(message);
 });
 
+async function applyBansChange(value: unknown) {
+  await loadState();
+
+  bansByTarget = validateBans(value);
+  await skipCurrentTrackWhenBanned();
+}
+
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "local") {
     return;
@@ -691,8 +721,14 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   const bansChange = changes[BANS_KEY];
 
   if (bansChange) {
-    bansByTarget = validateBans(bansChange.newValue);
-    void skipCurrentTrackWhenBanned();
+    void applyBansChange(bansChange.newValue);
+  }
+
+  const historyChange = changes[LISTENING_HISTORY_KEY];
+
+  if (historyChange && isEmptyListeningHistory(historyChange.newValue)) {
+    void clearListeningAfterErase(Date.now());
+    void discardStoredListeningHistory();
   }
 });
 

@@ -121,5 +121,23 @@
   },
   "trackStatisticsNoBlocks": {
     "message": "none"
+  },
+  "dataTitle": {
+    "message": "Data"
+  },
+  "eraseHistoryButton": {
+    "message": "Erase listening history"
+  },
+  "eraseAllButton": {
+    "message": "Erase all data"
+  },
+  "eraseConfirmButton": {
+    "message": "Confirm"
+  },
+  "eraseHistoryDone": {
+    "message": "History erased."
+  },
+  "eraseAllDone": {
+    "message": "All data erased."
   }
 }
