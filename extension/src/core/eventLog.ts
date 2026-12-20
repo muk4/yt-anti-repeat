@@ -82,6 +82,34 @@ export function appendEvent(eventLog: LogEvent[], event: LogEvent): LogEvent[] {
   return [...eventLog, event];
 }
 
+const JSON_ARRAY_BYTES = 2;
+const JSON_SEPARATOR_BYTES = 1;
+const textEncoder = new TextEncoder();
+
+function jsonByteLength(value: unknown): number {
+  return textEncoder.encode(JSON.stringify(value)).length;
+}
+
+export function trimEventLog(eventLog: LogEvent[], maxBytes: number): LogEvent[] {
+  let keptBytes = JSON_ARRAY_BYTES;
+  let keptEventCount = 0;
+
+  while (keptEventCount < eventLog.length) {
+    const eventBytes = jsonByteLength(eventLog[eventLog.length - 1 - keptEventCount]);
+    const separatorBytes = keptEventCount === 0 ? 0 : JSON_SEPARATOR_BYTES;
+    const nextBytes = keptBytes + eventBytes + separatorBytes;
+
+    if (nextBytes > maxBytes) {
+      break;
+    }
+
+    keptBytes = nextBytes;
+    keptEventCount += 1;
+  }
+
+  return eventLog.slice(eventLog.length - keptEventCount);
+}
+
 const LOG_EVENT_TYPES: readonly string[] = ["attempt", "decision", "progress", "skip", "exhausted", "ban", "settings", "history-cleared"];
 
 export function isLogEvent(value: unknown): value is LogEvent {

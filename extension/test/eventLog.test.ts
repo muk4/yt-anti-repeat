@@ -13,6 +13,7 @@ import {
   recentDecisionEvents,
   settingsEvent,
   skipEvent,
+  trimEventLog,
 } from "../src/core/eventLog";
 
 describe("log event builders", () => {
@@ -101,6 +102,41 @@ describe("appendEvent", () => {
 
     expect(appendEvent(log, second)).toEqual([first, second]);
     expect(log).toEqual([first]);
+  });
+});
+
+const FIRST_ATTEMPT: LogEvent = { t: 1, type: "attempt", videoId: "videoA", source: "autoplay" };
+const SECOND_ATTEMPT: LogEvent = { t: 2, type: "attempt", videoId: "videoB", source: "autoplay" };
+const THIRD_ATTEMPT: LogEvent = { t: 3, type: "attempt", videoId: "videoC", source: "autoplay" };
+
+describe("trimEventLog", () => {
+  it("keeps the whole log when it fits the limit exactly", () => {
+    expect(trimEventLog([FIRST_ATTEMPT, SECOND_ATTEMPT], 129)).toEqual([FIRST_ATTEMPT, SECOND_ATTEMPT]);
+  });
+
+  it("drops the oldest event when the limit is one byte short", () => {
+    expect(trimEventLog([FIRST_ATTEMPT, SECOND_ATTEMPT], 128)).toEqual([SECOND_ATTEMPT]);
+  });
+
+  it("keeps the newest events in their arrival order", () => {
+    expect(trimEventLog([FIRST_ATTEMPT, SECOND_ATTEMPT, THIRD_ATTEMPT], 129)).toEqual([SECOND_ATTEMPT, THIRD_ATTEMPT]);
+  });
+
+  it("drops a single event that cannot fit together with the array brackets", () => {
+    expect(trimEventLog([FIRST_ATTEMPT], 65)).toEqual([FIRST_ATTEMPT]);
+    expect(trimEventLog([FIRST_ATTEMPT], 64)).toEqual([]);
+  });
+
+  it.each([0, 1, 2, 1024])("returns no events for an empty log with a limit of %i bytes", (maxBytes) => {
+    expect(trimEventLog([], maxBytes)).toEqual([]);
+  });
+
+  it("leaves the supplied log untouched", () => {
+    const eventLog = [FIRST_ATTEMPT, SECOND_ATTEMPT];
+
+    trimEventLog(eventLog, 64);
+
+    expect(eventLog).toEqual([FIRST_ATTEMPT, SECOND_ATTEMPT]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { type Ban, type BansByTarget, pruneExpiredBans, validateBans } from "../core/bans";
 import { type EraseScope, storageKeysToErase } from "../core/erase";
-import { appendEvent, isLogEvent, type LogEvent } from "../core/eventLog";
+import { appendEvent, isLogEvent, type LogEvent, trimEventLog } from "../core/eventLog";
 import { type ListeningHistory, validateListeningHistory } from "../core/listening";
 import { type Settings, validateSettings } from "../core/settings";
 import { type DailyStatisticsByTrack, validateDailyStatistics } from "../core/statistics";
@@ -9,6 +9,9 @@ import { type CurrentTrack, isCurrentTrack } from "./currentTrack";
 
 const CURRENT_TRACK_KEY = "currentTrack";
 const SESSION_SKIP_COUNT_KEY = "sessionSkipCount";
+
+const EVENT_LOG_QUOTA_SHARE = 0.05;
+const EVENT_LOG_LIMIT_BYTES = Math.floor(chrome.storage.local.QUOTA_BYTES * EVENT_LOG_QUOTA_SHARE);
 
 export function createWriteQueue() {
   let writer: Promise<void> = Promise.resolve();
@@ -117,16 +120,20 @@ export async function saveBan(ban: Ban): Promise<BansByTarget> {
   return nextBans;
 }
 
-export async function loadEventLog(): Promise<LogEvent[]> {
+async function readStoredEventLog(): Promise<LogEvent[]> {
   const storedValues = await chrome.storage.local.get(EVENT_LOG_KEY);
   const storedLog: unknown = storedValues[EVENT_LOG_KEY];
 
   return Array.isArray(storedLog) ? storedLog.filter(isLogEvent) : [];
 }
 
+export async function loadEventLog(): Promise<LogEvent[]> {
+  return trimEventLog(await readStoredEventLog(), EVENT_LOG_LIMIT_BYTES);
+}
+
 export function appendToEventLog(event: LogEvent): Promise<void> {
   return enqueueEventLogWrite(async () => {
-    const eventLog = appendEvent(await loadEventLog(), event);
+    const eventLog = trimEventLog(appendEvent(await readStoredEventLog(), event), EVENT_LOG_LIMIT_BYTES);
 
     await chrome.storage.local.set({ [EVENT_LOG_KEY]: eventLog });
   });
