@@ -81,7 +81,7 @@ Do not use the en dash (U+2013) or em dash (U+2014) in PR descriptions, review r
 
 ### Code review
 
-Before pushing changes to a PR, run the code review process in subagents. Detailed rules are in `REVIEW.md`.
+Before pushing changes to a PR, run the code review process in subagents. Detailed rules are in `REVIEW.md`. For follow-up changes to an existing PR, send the numbered review findings to the user for approval and apply only the findings the user approves.
 
 ### Language
 
