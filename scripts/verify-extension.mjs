@@ -1094,6 +1094,16 @@ async function disableThroughPopup(page, messages) {
   assert.equal(await page.locator("#enabled-toggle").isChecked(), false);
   assert.equal(await page.locator("#switch-text").textContent(), messages.switchOff.message);
   assert.ok((await page.locator("body").getAttribute("class"))?.includes("is-paused"), "Paused state must be marked for styling");
+  await waitForStoredValue(
+    page,
+    EVENT_LOG_KEY,
+    (eventLog) => {
+      const lastEvent = eventLog?.at(-1);
+
+      return lastEvent?.type === "settings" && lastEvent.changed?.enabled === false;
+    },
+    "The log must record disabling the extension",
+  );
 }
 
 async function assertPopupDisabled(page, messages) {
