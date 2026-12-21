@@ -204,9 +204,9 @@ async function assertDefaultSettings(page) {
   assert.deepEqual(initialSettings.settings, {
     enabled: true,
     thresholdPercentage: 80,
-    cooldownMs: 48 * HOUR_MS,
-    windowCount: 1,
-    windowMs: 14 * DAY_MS,
+    cooldownMs: 7 * DAY_MS,
+    windowCount: 2,
+    windowMs: 30 * DAY_MS,
     maxSkipAttempts: 3,
   });
 }
@@ -220,11 +220,11 @@ async function assertPopupFields(page, expectedFields) {
 function assertDefaultPopupFields(page) {
   return assertPopupFields(page, {
     "#threshold-input": "80",
-    "#cooldown-input": "2",
-    "#cooldown-unit": "d",
-    "#window-count-input": "1",
-    "#window-length-input": "2",
-    "#window-length-unit": "w",
+    "#cooldown-input": "1",
+    "#cooldown-unit": "w",
+    "#window-count-input": "2",
+    "#window-length-input": "1",
+    "#window-length-unit": "mo",
     "#attempts-input": "3",
   });
 }
@@ -234,9 +234,9 @@ function assertChangedPopupFields(page) {
     "#threshold-input": "55",
     "#cooldown-input": "30",
     "#cooldown-unit": "h",
-    "#window-count-input": "2",
-    "#window-length-input": "2",
-    "#window-length-unit": "w",
+    "#window-count-input": "3",
+    "#window-length-input": "1",
+    "#window-length-unit": "mo",
     "#attempts-input": "5",
   });
 }
@@ -261,14 +261,17 @@ async function changeSettingsThroughPopup(page) {
   await setNumberField(page, "#threshold-input", 55);
   await waitForStoredSetting(page, "thresholdPercentage", 55);
 
+  await page.locator("#cooldown-unit").selectOption("d");
+  await waitForStoredSetting(page, "cooldownMs", DAY_MS);
+
   await setNumberField(page, "#cooldown-input", 30);
   await waitForStoredSetting(page, "cooldownMs", 30 * DAY_MS);
 
   await page.locator("#cooldown-unit").selectOption("h");
   await waitForStoredSetting(page, "cooldownMs", 30 * HOUR_MS);
 
-  await setNumberField(page, "#window-count-input", 2);
-  await waitForStoredSetting(page, "windowCount", 2);
+  await setNumberField(page, "#window-count-input", 3);
+  await waitForStoredSetting(page, "windowCount", 3);
 
   await setNumberField(page, "#attempts-input", 5);
   await waitForStoredSetting(page, "maxSkipAttempts", 5);
@@ -294,9 +297,10 @@ async function assertSettingsLog(page) {
     await readSettingsChanges(page),
     [
       { thresholdPercentage: 55 },
+      { cooldownMs: DAY_MS },
       { cooldownMs: 30 * DAY_MS },
       { cooldownMs: 30 * HOUR_MS },
-      { windowCount: 2 },
+      { windowCount: 3 },
       { maxSkipAttempts: 5 },
       { enabled: false },
     ],

@@ -128,7 +128,7 @@ const evaluationCases: EvaluationCase[] = [
     label: "blocks a track after the cooldown while the window limit holds",
     source: "autoplay",
     isLive: false,
-    entry: entryPlayedAt([NOW - 3 * DAY_MS]),
+    entry: entryPlayedAt([NOW - 10 * DAY_MS, NOW - 8 * DAY_MS]),
     settings: DEFAULT_SETTINGS,
     expected: { action: "skip", reason: "window-limit" },
   },
@@ -144,7 +144,7 @@ const evaluationCases: EvaluationCase[] = [
     label: "plays a track outside both time rules",
     source: "autoplay",
     isLive: false,
-    entry: entryPlayedAt([NOW - 30 * DAY_MS]),
+    entry: entryPlayedAt([NOW - 31 * DAY_MS]),
     settings: DEFAULT_SETTINGS,
     expected: { action: "play", reason: "fresh" },
   },
@@ -160,7 +160,7 @@ const evaluationCases: EvaluationCase[] = [
     label: "ignores listens older than the window",
     source: "autoplay",
     isLive: false,
-    entry: entryPlayedAt([NOW - 20 * DAY_MS, NOW - 15 * DAY_MS]),
+    entry: entryPlayedAt([NOW - 45 * DAY_MS, NOW - 35 * DAY_MS]),
     settings: { ...DEFAULT_SETTINGS, cooldownMs: 0, windowCount: 1 },
     expected: { action: "play", reason: "fresh" },
   },
@@ -369,7 +369,7 @@ describe("evaluate", () => {
   });
 
   it("counts a listen exactly at the window edge", () => {
-    const settings = { ...DEFAULT_SETTINGS, cooldownMs: 0, windowMs: 14 * DAY_MS };
+    const settings = { ...DEFAULT_SETTINGS, cooldownMs: 0, windowCount: 1, windowMs: 14 * DAY_MS };
 
     expect(evaluateWith(settings, entryPlayedAt([NOW - 14 * DAY_MS]))).toEqual({
       action: "skip",
@@ -378,7 +378,7 @@ describe("evaluate", () => {
   });
 
   it("drops a listen one millisecond older than the window edge", () => {
-    const settings = { ...DEFAULT_SETTINGS, cooldownMs: 0, windowMs: 14 * DAY_MS };
+    const settings = { ...DEFAULT_SETTINGS, cooldownMs: 0, windowCount: 1, windowMs: 14 * DAY_MS };
 
     expect(evaluateWith(settings, entryPlayedAt([NOW - 14 * DAY_MS - 1]))).toEqual({
       action: "play",
