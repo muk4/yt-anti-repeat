@@ -28,14 +28,20 @@ export function translate(key: MessageKey, substitutions?: string | string[]): s
   return chrome.i18n.getMessage(key, substitutions) || fallbackMessage;
 }
 
+function requireMessageKey(key: string | undefined): MessageKey {
+  if (!key || !isMessageKey(key)) {
+    throw new Error(`Unknown message key: ${key}`);
+  }
+
+  return key;
+}
+
 export function translateDocument(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((element) => {
-    const key = element.dataset.i18n;
+    element.textContent = translate(requireMessageKey(element.dataset.i18n));
+  });
 
-    if (!key || !isMessageKey(key)) {
-      throw new Error(`Unknown message key: ${key}`);
-    }
-
-    element.textContent = translate(key);
+  root.querySelectorAll<HTMLElement>("[data-i18n-aria]").forEach((element) => {
+    element.setAttribute("aria-label", translate(requireMessageKey(element.dataset.i18nAria)));
   });
 }
