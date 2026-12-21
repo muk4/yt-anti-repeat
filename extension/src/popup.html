@@ -3,215 +3,388 @@
   <head>
     <meta charset="utf-8" />
     <title data-i18n="extensionName">YT Anti-Repeat</title>
-    <style>
-      body {
-        margin: 0;
-        min-width: 260px;
-        padding: 14px;
-        font: 13px/1.4 system-ui, sans-serif;
-      }
-      label {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        cursor: pointer;
-      }
-      p {
-        margin: 8px 0 0;
-        color: #666;
-      }
-      fieldset {
-        display: grid;
-        gap: 10px;
-        margin: 12px 0 0;
-        padding: 0;
-        border: 0;
-      }
-      .field {
-        display: grid;
-        gap: 4px;
-      }
-      .field > label {
-        display: block;
-        color: #333;
-        cursor: default;
-      }
-      .control {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-      }
-      input[type="number"] {
-        width: 72px;
-        padding: 3px 6px;
-      }
-      select {
-        padding: 3px 4px;
-      }
-      .error {
-        margin: 0;
-        color: #b00020;
-      }
-      .error[hidden] {
-        display: none;
-      }
-      .track-title {
-        margin: 12px 0 6px;
-        color: #333;
-        font-weight: 600;
-      }
-      .button-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .button-stack button {
-        padding: 6px 8px;
-        font: inherit;
-        cursor: pointer;
-      }
-      .button-stack button.armed {
-        border-color: #b00020;
-        color: #b00020;
-      }
-      .ban-status {
-        color: #b45309;
-      }
-      h2 {
-        margin: 16px 0 0;
-        font-size: 13px;
-      }
-      .scroll-list {
-        display: grid;
-        gap: 6px;
-        max-height: 220px;
-        margin: 8px 0 0;
-        padding: 0;
-        overflow-y: auto;
-        list-style: none;
-      }
-      .entry {
-        display: grid;
-        gap: 2px;
-        padding: 6px 8px;
-        border: 1px solid #e5e5e5;
-        border-radius: 4px;
-        content-visibility: auto;
-        contain-intrinsic-size: auto 62px;
-      }
-      .entry-title {
-        font-weight: 600;
-        overflow-wrap: anywhere;
-      }
-      .entry-id {
-        color: #666;
-        font-size: 12px;
-        overflow-wrap: anywhere;
-      }
-      .entry-detail {
-        color: #333;
-      }
-      .entry-daily {
-        color: #555;
-        font-size: 12px;
-      }
-      .entry-meta {
-        color: #666;
-        font-size: 12px;
-      }
-      .empty {
-        margin: 8px 0 0;
-      }
-      .empty[hidden] {
-        display: none;
-      }
-      .erase-status {
-        color: #15803d;
-      }
-    </style>
+    <link rel="stylesheet" href="popup.css" />
   </head>
-  <body>
-    <label>
-      <input id="enabled-toggle" type="checkbox" disabled />
-      <span data-i18n="enabledToggleLabel">Skip repeats on YouTube</span>
-    </label>
-    <p id="enabled-status" data-i18n="statusLoading">Loading...</p>
-    <section>
-      <p id="current-track-title" class="track-title" data-i18n="noTrackPlaying">Nothing playing</p>
-      <div class="button-stack">
-        <button id="ban-track-button" type="button" data-i18n="banTrackButton" disabled>Never play this track</button>
-        <button id="ban-channel-button" type="button" data-i18n="banChannelButton" disabled>Never play this channel</button>
+  <body class="pa">
+    <svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true">
+      <symbol id="i-play" viewBox="0 0 16 16">
+        <path d="M5.1 3.3 12.4 8l-7.3 4.7Z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-skip" viewBox="0 0 16 16">
+        <path d="M2.7 3.7 8 8l-5.3 4.3Zm5.6 0L13.6 8l-5.3 4.3Z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-ban" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="m4.3 4.3 7.4 7.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 16 16">
+        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="5.7" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M8 4.9V8l2 1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 16 16">
+        <path d="M8 2.3 14.1 13H1.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+        <path d="M8 6.2v3.1M8 11.2v.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="5.7" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="m5.3 8.2 1.8 1.8 3.7-3.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 16 16">
+        <path
+          d="M3.3 4.6h9.4M6.2 4.6V3.2h3.6v1.4M4.7 4.6l.5 8.1h5.6l.5-8.1M6.8 6.9v3.6M9.2 6.9v3.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+    </svg>
+    <header class="pa-header">
+      <div class="pa-brand">
+        <span class="pa-name" data-i18n="brand">YT Anti-Repeat</span>
+        <span id="enabled-status" class="pa-state" role="status" data-i18n="statusLoading">Loading...</span>
       </div>
-      <p id="ban-status" class="ban-status" hidden></p>
-    </section>
-    <fieldset id="settings-fields" disabled>
-      <div class="field">
-        <label for="threshold-input" data-i18n="thresholdLabel">Listening threshold</label>
-        <div class="control">
-          <input id="threshold-input" type="number" min="1" max="100" step="1" inputmode="numeric" />
-          <span>%</span>
+      <label class="pa-switch">
+        <input
+          id="enabled-toggle"
+          class="sr-only"
+          type="checkbox"
+          data-i18n-aria="switchAria"
+          aria-label="Skip repeats on YouTube"
+          disabled
+        />
+        <span class="pa-switch-track"><span class="pa-switch-thumb"></span></span>
+        <span id="switch-text" class="pa-switch-text" data-i18n="switchOff">Off</span>
+      </label>
+    </header>
+    <div class="pa-tabs" role="tablist" aria-label="Sections" data-i18n-aria="sectionsLabel">
+      <button
+        id="tab-now"
+        class="pa-tab"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-now"
+        tabindex="0"
+        data-i18n="tabNow"
+        disabled
+      >
+        Now
+      </button>
+      <button
+        id="tab-rules"
+        class="pa-tab"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-rules"
+        tabindex="-1"
+        data-i18n="tabRules"
+        disabled
+      >
+        Rules
+      </button>
+      <button
+        id="tab-history"
+        class="pa-tab"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-history"
+        tabindex="-1"
+        data-i18n="tabHistory"
+        disabled
+      >
+        History
+      </button>
+      <button
+        id="tab-data"
+        class="pa-tab"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-data"
+        tabindex="-1"
+        data-i18n="tabData"
+        disabled
+      >
+        Data
+      </button>
+    </div>
+    <div id="tab-body" class="pa-body">
+      <section id="panel-now" class="pa-panel" role="tabpanel" aria-labelledby="tab-now" data-panel="now">
+        <h2 class="pa-label" data-i18n="nowPlaying">Now playing</h2>
+        <p id="current-track-title" class="pa-track" data-i18n="noTrack">Nothing playing</p>
+        <p id="no-track-hint" class="pa-hint" data-i18n="noTrackHint">
+          Open a video on YouTube to ban it from here.
+        </p>
+        <div class="pa-ban-stack">
+          <button id="ban-track-button" class="pa-btn pa-ban" type="button" disabled>
+            <svg class="ic" aria-hidden="true"><use href="#i-ban" /></svg>
+            <span data-i18n="banTrack">Never play this track</span>
+          </button>
+          <button id="ban-channel-button" class="pa-btn pa-ban" type="button" disabled>
+            <svg class="ic" aria-hidden="true"><use href="#i-ban" /></svg>
+            <span data-i18n="banChannel">Never play this channel</span>
+          </button>
         </div>
-        <p class="error" id="threshold-error" data-i18n="thresholdError" hidden>Enter a whole number from 1 to 100.</p>
-      </div>
-      <div class="field">
-        <label for="cooldown-input" data-i18n="cooldownLabel">Cooldown between listens</label>
-        <div class="control">
-          <input id="cooldown-input" type="number" min="0" step="1" inputmode="numeric" />
-          <select id="cooldown-unit">
-            <option value="h">h</option>
-            <option value="d">d</option>
-            <option value="w">w</option>
-            <option value="mo">mo</option>
-          </select>
+        <p id="ban-status" class="pa-notice pa-ban-note" role="status" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-clock" /></svg>
+          <span id="ban-status-text"></span>
+        </p>
+        <div class="pa-rules-sum">
+          <div class="pa-subhead">
+            <h3 data-i18n="currentRules">Current rules</h3>
+            <button id="edit-rules-button" class="pa-link" type="button" data-i18n="editRules" disabled>Edit rules</button>
+          </div>
+          <dl class="pa-facts">
+            <div>
+              <dt data-i18n="factThreshold">Threshold</dt>
+              <dd id="fact-threshold"></dd>
+            </div>
+            <div>
+              <dt data-i18n="factCooldown">Cooldown</dt>
+              <dd id="fact-cooldown"></dd>
+            </div>
+            <div>
+              <dt data-i18n="factWindow">Window limit</dt>
+              <dd id="fact-window"></dd>
+            </div>
+            <div>
+              <dt data-i18n="factAttempts">Skip attempts</dt>
+              <dd id="fact-attempts"></dd>
+            </div>
+          </dl>
         </div>
-        <p class="error" id="cooldown-error" data-i18n="cooldownError" hidden>Enter a whole number, or 0 to turn it off.</p>
-      </div>
-      <div class="field">
-        <label for="window-count-input" data-i18n="windowCountLabel">Listens allowed within the window</label>
-        <div class="control">
-          <input id="window-count-input" type="number" min="1" step="1" inputmode="numeric" />
+      </section>
+      <section id="panel-rules" class="pa-panel" role="tabpanel" aria-labelledby="tab-rules" data-panel="rules" hidden>
+        <p class="pa-note" data-i18n="changesSaved">Changes save automatically.</p>
+        <fieldset id="repeat-fields" class="pa-group" disabled>
+          <legend data-i18n="groupRepeat">When a track counts as a repeat</legend>
+          <div class="pa-field">
+            <div class="pa-field-top">
+              <label for="threshold-input" data-i18n="thresholdLabel">Listening threshold</label>
+              <div class="pa-ctl">
+                <input
+                  id="threshold-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="100"
+                  step="1"
+                  aria-describedby="threshold-help threshold-error"
+                />
+                <span class="pa-unit">%</span>
+              </div>
+            </div>
+            <p class="pa-help" id="threshold-help" data-i18n="thresholdHelp">
+              A track counts as heard once this share of its length has played.
+            </p>
+            <p class="pa-error" id="threshold-error" hidden>
+              <svg class="ic" aria-hidden="true"><use href="#i-alert" /></svg>
+              <span data-i18n="thresholdError">Use a whole number from 1 to 100.</span>
+            </p>
+          </div>
+          <div class="pa-field">
+            <div class="pa-field-top">
+              <label for="cooldown-input" data-i18n="cooldownLabel">Cooldown between listens</label>
+              <div class="pa-ctl">
+                <input
+                  id="cooldown-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  aria-describedby="cooldown-help cooldown-error"
+                />
+                <select id="cooldown-unit" data-i18n-aria="cooldownUnitLabel" aria-label="Cooldown unit">
+                  <option value="h" data-i18n="unitHours">hours</option>
+                  <option value="d" data-i18n="unitDays">days</option>
+                  <option value="w" data-i18n="unitWeeks">weeks</option>
+                  <option value="mo" data-i18n="unitMonths">months</option>
+                </select>
+              </div>
+            </div>
+            <p class="pa-help" id="cooldown-help" data-i18n="cooldownHelp">
+              How long the same track stays blocked. Enter 0 to turn it off.
+            </p>
+            <p class="pa-error" id="cooldown-error" hidden>
+              <svg class="ic" aria-hidden="true"><use href="#i-alert" /></svg>
+              <span data-i18n="cooldownError">Use a whole number, or 0 to turn cooldown off.</span>
+            </p>
+          </div>
+          <div class="pa-field">
+            <div class="pa-field-top">
+              <label for="window-count-input" data-i18n="windowCountLabel">Listens allowed</label>
+              <div class="pa-ctl">
+                <input
+                  id="window-count-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  aria-describedby="window-count-help window-count-error"
+                />
+              </div>
+            </div>
+            <p class="pa-help" id="window-count-help" data-i18n="windowCountHelp">Counted inside the window below.</p>
+            <p class="pa-error" id="window-count-error" hidden>
+              <svg class="ic" aria-hidden="true"><use href="#i-alert" /></svg>
+              <span data-i18n="positiveError">Use a whole number of at least 1.</span>
+            </p>
+          </div>
+          <div class="pa-field">
+            <div class="pa-field-top">
+              <label for="window-length-input" data-i18n="windowLengthLabel">Window length</label>
+              <div class="pa-ctl">
+                <input
+                  id="window-length-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  aria-describedby="window-length-help window-length-error"
+                />
+                <select id="window-length-unit" data-i18n-aria="windowLengthUnitLabel" aria-label="Window length unit">
+                  <option value="h" data-i18n="unitHours">hours</option>
+                  <option value="d" data-i18n="unitDays">days</option>
+                  <option value="w" data-i18n="unitWeeks">weeks</option>
+                  <option value="mo" data-i18n="unitMonths">months</option>
+                </select>
+              </div>
+            </div>
+            <p class="pa-help" id="window-length-help" data-i18n="windowLengthHelp">Rolling period for the limit above.</p>
+            <p class="pa-error" id="window-length-error" hidden>
+              <svg class="ic" aria-hidden="true"><use href="#i-alert" /></svg>
+              <span data-i18n="positiveError">Use a whole number of at least 1.</span>
+            </p>
+          </div>
+        </fieldset>
+        <fieldset id="skip-fields" class="pa-group" disabled>
+          <legend data-i18n="groupSkip">When the queue has nothing allowed</legend>
+          <div class="pa-field">
+            <div class="pa-field-top">
+              <label for="attempts-input" data-i18n="attemptsLabel">Skip attempts</label>
+              <div class="pa-ctl">
+                <input
+                  id="attempts-input"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  aria-describedby="attempts-help attempts-error"
+                />
+              </div>
+            </div>
+            <p class="pa-help" id="attempts-help" data-i18n="attemptsHelp">
+              How many next tracks to try before playback stops.
+            </p>
+            <p class="pa-error" id="attempts-error" hidden>
+              <svg class="ic" aria-hidden="true"><use href="#i-alert" /></svg>
+              <span data-i18n="positiveError">Use a whole number of at least 1.</span>
+            </p>
+          </div>
+        </fieldset>
+      </section>
+      <section
+        id="panel-history"
+        class="pa-panel"
+        role="tabpanel"
+        aria-labelledby="tab-history"
+        data-panel="history"
+        hidden
+      >
+        <div class="pa-seg" role="tablist" aria-label="History view" data-i18n-aria="historyViewLabel">
+          <button
+            id="history-tab-decisions"
+            class="pa-seg-btn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="history-panel-decisions"
+            tabindex="0"
+            data-i18n="historyDecisions"
+            disabled
+          >
+            Recent decisions
+          </button>
+          <button
+            id="history-tab-stats"
+            class="pa-seg-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="history-panel-stats"
+            tabindex="-1"
+            data-i18n="historyStats"
+            disabled
+          >
+            Track statistics
+          </button>
         </div>
-        <p class="error" id="window-count-error" data-i18n="windowCountError" hidden>Enter a whole number, at least 1.</p>
-      </div>
-      <div class="field">
-        <label for="window-length-input" data-i18n="windowLengthLabel">Window length</label>
-        <div class="control">
-          <input id="window-length-input" type="number" min="1" step="1" inputmode="numeric" />
-          <select id="window-length-unit">
-            <option value="h">h</option>
-            <option value="d">d</option>
-            <option value="w">w</option>
-            <option value="mo">mo</option>
-          </select>
+        <div
+          id="history-panel-decisions"
+          role="tabpanel"
+          aria-labelledby="history-tab-decisions"
+          data-history-panel="decisions"
+        >
+          <div id="decisions-empty" class="pa-empty" hidden>
+            <p class="pa-empty-title" data-i18n="decisionsEmpty">No decisions yet.</p>
+            <p class="pa-empty-hint" data-i18n="decisionsEmptyHint">
+              Play something on YouTube. The last 20 decisions will appear here.
+            </p>
+          </div>
+          <ol id="recent-decisions" class="pa-log"></ol>
         </div>
-        <p class="error" id="window-length-error" data-i18n="windowLengthError" hidden>Enter a whole number, at least 1.</p>
-      </div>
-      <div class="field">
-        <label for="attempts-input" data-i18n="maxSkipAttemptsLabel">Skip attempts when the queue has no allowed track</label>
-        <div class="control">
-          <input id="attempts-input" type="number" min="1" step="1" inputmode="numeric" />
+        <div id="history-panel-stats" role="tabpanel" aria-labelledby="history-tab-stats" data-history-panel="stats" hidden>
+          <div id="stats-empty" class="pa-empty" hidden>
+            <p class="pa-empty-title" data-i18n="statsEmpty">No statistics yet.</p>
+            <p class="pa-empty-hint" data-i18n="statsEmptyHint">
+              Counts appear here once tracks start playing or being skipped.
+            </p>
+          </div>
+          <ul id="track-statistics" class="pa-stats"></ul>
         </div>
-        <p class="error" id="attempts-error" data-i18n="maxSkipAttemptsError" hidden>Enter a whole number, at least 1.</p>
-      </div>
-    </fieldset>
-    <section>
-      <h2 data-i18n="recentDecisionsTitle">Recent decisions</h2>
-      <p id="decisions-empty" class="empty" data-i18n="recentDecisionsEmpty" hidden>No decisions yet.</p>
-      <ul id="recent-decisions" class="scroll-list"></ul>
-    </section>
-    <section>
-      <h2 data-i18n="statisticsTitle">Track statistics</h2>
-      <p id="statistics-empty" class="empty" data-i18n="statisticsEmpty" hidden>No statistics yet.</p>
-      <ul id="track-statistics" class="scroll-list"></ul>
-    </section>
-    <section>
-      <h2 data-i18n="dataTitle">Data</h2>
-      <div class="button-stack">
-        <button id="erase-history-button" type="button" data-i18n="eraseHistoryButton">Erase listening history</button>
-        <button id="erase-all-button" type="button" data-i18n="eraseAllButton">Erase all data</button>
-      </div>
-      <p id="erase-status" class="erase-status" role="status" hidden></p>
-    </section>
+      </section>
+      <section id="panel-data" class="pa-panel" role="tabpanel" aria-labelledby="tab-data" data-panel="data" hidden>
+        <h2 class="pa-h2" data-i18n="dataTitle">Data</h2>
+        <p class="pa-note" data-i18n="dataLocal">Stored only in this browser.</p>
+        <div class="pa-danger">
+          <p class="pa-danger-title" data-i18n="eraseHistoryTitle">Listening history</p>
+          <p class="pa-help" data-i18n="eraseHistoryHelp">
+            Lets tracks you have heard play again. Keeps bans, statistics and recent decisions.
+          </p>
+          <button id="erase-history-button" class="pa-btn pa-erase" type="button" disabled>
+            <svg class="ic" aria-hidden="true"><use href="#i-trash" /></svg>
+            <span data-erase-text data-i18n="eraseHistory">Erase listening history</span>
+          </button>
+          <p id="erase-history-hint" class="pa-erase-hint" role="status" data-i18n="eraseConfirmHint" hidden>
+            Click again within 5 seconds.
+          </p>
+        </div>
+        <div class="pa-danger">
+          <p class="pa-danger-title" data-i18n="eraseAllTitle">All data</p>
+          <p class="pa-help" data-i18n="eraseAllHelp">
+            Removes history, bans, statistics, recent decisions and the session skip count. Keeps your rules.
+          </p>
+          <button id="erase-all-button" class="pa-btn pa-erase" type="button" disabled>
+            <svg class="ic" aria-hidden="true"><use href="#i-trash" /></svg>
+            <span data-erase-text data-i18n="eraseAll">Erase all data</span>
+          </button>
+          <p id="erase-all-hint" class="pa-erase-hint" role="status" data-i18n="eraseConfirmHint" hidden>
+            Click again within 5 seconds.
+          </p>
+        </div>
+        <p id="erase-status" class="pa-done" role="status" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-check" /></svg>
+          <span id="erase-status-text"></span>
+        </p>
+      </section>
+    </div>
     <script src="popup.js"></script>
   </body>
 </html>

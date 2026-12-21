@@ -16,30 +16,46 @@ Stop YouTube's algorithm from looping the same tracks in recommendations. Succes
 
 ## Positioning
 
-Repeat rules running locally on the YouTube page, matched to what the user actually saw in recommendations - without changing the account, YouTube history or channel content.
+Repeat rules running locally on the YouTube page, based on the user's listening history, watched share and explicit bans - without changing the account, YouTube history or channel content.
 
 ## Operating Context
 
 - YouTube in Brave (Chromium, Manifest V3), extension loaded as unpacked in `brave://extensions`.
 - The user listens in the background and wants the recommendation list to change instead of looping.
-- Configuration through the extension popup.
+- Configuration, decisions and stored data live in the extension popup.
 
 ## Capabilities and Constraints
 
-- Current: TypeScript with an explicit build step to `extension/dist/`, referenced by `manifest.json`. A MAIN-world and an isolated content script run on YouTube: they recognise entering a video together with the entry source, accumulate the furthest watched position, and pause and skip a track that the cooldown or the window limit blocks after it was heard up to the threshold. Live streams and premieres are never judged by the repeat rules. Bans on a track or a channel, set from the popup for the currently playing track, take precedence over gestures, resume and the rules, and expire after 6 calendar months. After the queue panel and the configured next attempts are exhausted, a single pass over the related sidebar evaluates each candidate with the same decision function and jumps to the first allowed one; when none passes, playback pauses with an `exhausted` event. The listening history, bans, daily per-track statistics and the event log live in `chrome.storage.local`, and the badge counts the skips of the browser session. The event log is capped by a byte budget and trimmed oldest first, while the daily statistics stay untouched. Daily statistics keep one record per track per day with attempts, blocked reasons, plays, listening time and the maximum watched percentage. The popup edits the master toggle, the listening threshold, the cooldown and the window limit in h/d/w/mo units, and the attempt count; every change is validated and logged as a `settings` event with the changed fields. The popup also shows recent decisions from the log and a per-track view aggregated across all days with per-day breakdowns, each entry carrying the full track title and video ID. The Data section erases the listening history (keeping bans, statistics, the log and the session counter, and logging a `history-cleared` event) or all collected data except the settings, each after a second click that expires after 5 seconds; a full erase also zeroes the badge, and both erase the listening accumulator of the playing track.
-- Stack: TypeScript, esbuild, Vitest; no framework and no runtime dependencies.
+- Stack and build: TypeScript with an explicit esbuild step to `extension/dist/`, which `manifest.json` references; Vitest covers pure modules; `intl-messageformat` formats ICU plural messages and templates. No UI framework, and `storage` is the only permission.
+- Content scripts: a MAIN-world and an isolated content script run on `www.youtube.com` at `document_start`. They recognise entering a video together with the entry source, accumulate the furthest watched position, and pause and skip a track that the cooldown or window limit blocks after it was heard up to the threshold. Live streams and premieres are never judged by the repeat rules.
+- Queue recovery: after the queue panel and the configured next attempts are exhausted, a single pass over the related sidebar evaluates each candidate with the same decision function and jumps to the first allowed one; when none passes, playback pauses with an `exhausted` event.
+- Bans: set from the popup for the currently playing track or its channel, take precedence over gestures, resume and the rules, and expire after 6 calendar months.
+- Storage: listening history, bans, daily per-track statistics and the event log live in `chrome.storage.local`; the current track and session skip count live in `chrome.storage.session`. The event log is capped by a byte budget and trimmed oldest first, while daily statistics stay untouched.
+- Rules: the popup edits the listening threshold (1-100%, default 80), cooldown (0 or more in h/d/w/mo, 0 turns it off, default 1 week), listens allowed (at least 1, default 2), window length (h/d/w/mo, default 1 month) and skip attempts (at least 1, default 3). Valid changes save immediately and log a `settings` event with only the changed fields; invalid input shows an inline error and keeps the previous value.
+- Popup shell and tabs: 380-400 px wide, at most 600 px tall, with a fixed header and tabs and one scrolling content pane. The header holds the name, status and master switch. Tabs are Now (current track, track and channel ban actions, blocked-until notice, live rule facts with Edit rules), Rules, History (last 20 decisions grouped by day; per-track statistics with daily rows) and Data.
+- Data: erases listening history (keeping bans, statistics, decisions and the session counter, and logging a `history-cleared` event) or all stored local data except settings. Each action needs a second click within 5 seconds; a full erase resets the session skip count and badge. Both actions work while paused.
+- Themes and localization: the interface follows the system light or dark color scheme and the browser language (English and Polish, English fallback), with no in-popup setting for either. All visible strings and ICU message templates live in `extension/_locales`; dates, times and numbers use `Intl`, while plural forms and sentence templates use ICU MessageFormat through `intl-messageformat`.
+- Toolbar identity: the icon is a crossed replay-arrow mark in `extension/assets/icons/` as 16/32/48/128 PNG registered in `manifest.json`; the badge uses the accent color with white text, shows session skips, is empty at 0 and caps at "9999+".
 
 ## Brand Commitments
 
-Name: YT Anti-Repeat. UI in English and Polish, repo documentation in English.
+- Name: YT Anti-Repeat. UI in English and Polish following the browser language; repository documentation in English.
+- The popup visual contract is direction A "Panel" from issue #22. The toolbar icon is the crossed replay-arrow mark on the accent tile; the badge shares that accent identity with white text.
 
 ## Evidence on Hand
 
-No marketing materials, data or visual references. Do not invent them.
+- Visual and copy contract for the popup and icon: direction A mockup, screenshots and copy deck in issue #22.
+- No marketing materials, analytics or other visual references. Do not invent them.
 
 ## Product Principles
 
-- The rule must match what the user actually saw, not what YouTube's DOM suggests.
-- By default do not hide content without the user's knowledge: mark it explicitly, restrict only within the configured rule.
-- Thresholds are configurable and extensible; until they are settled, treat them as open, not as assumptions.
-- TypeScript with an explicit build step to the artifact referenced by `manifest.json`; the artifact stays reviewable and permissions stay minimal.
+- The rule must match what the user actually heard, not what YouTube's DOM suggests.
+- Skip or pause only according to configured rules and explicit bans; never hide content silently or alter the YouTube page outside that behavior.
+- Configuration is local, immediate, validated and logged; invalid input never replaces a stored value, and data stays in the browser.
+- Keep the product small and spec-gated: minimal permissions, no account changes, and no new stored fields or features without a spec.
+
+## Accessibility & Inclusion
+
+- Targets WCAG 2.2 AA in both light and dark themes.
+- Controls are keyboard reachable with visible focus; the popup uses a tablist with roving tabindex and arrow keys, a labelled switch, status announcements via `role="status"` and inline errors linked with `aria-describedby`, and disabled controls keep a visible reason.
+- Checked at 200% zoom and in forced-colors mode. Interface language is English and Polish, following the browser with English fallback.

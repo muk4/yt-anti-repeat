@@ -1,84 +1,156 @@
 {
-  "extensionName": {
+  "brand": {
     "message": "YT Anti-Repeat"
   },
-  "extensionDescription": {
-    "message": "Pomija utwory z radia YouTube, których ostatnio słuchałeś."
+  "statusActive": {
+    "message": "Działa na YouTube"
   },
-  "actionTitle": {
-    "message": "YT Anti-Repeat"
+  "statusPaused": {
+    "message": "Wstrzymane"
   },
-  "enabledToggleLabel": {
+  "switchOn": {
+    "message": "Wł."
+  },
+  "switchOff": {
+    "message": "Wył."
+  },
+  "switchAria": {
     "message": "Pomijaj powtórki na YouTube"
   },
-  "statusEnabled": {
-    "message": "Włączone"
+  "tabNow": {
+    "message": "Teraz"
   },
-  "statusDisabled": {
-    "message": "Wyłączone"
+  "tabRules": {
+    "message": "Reguły"
   },
-  "statusLoading": {
-    "message": "Wczytywanie..."
+  "tabHistory": {
+    "message": "Historia"
+  },
+  "tabData": {
+    "message": "Dane"
+  },
+  "nowPlaying": {
+    "message": "Teraz gra"
+  },
+  "noTrack": {
+    "message": "Nic nie jest odtwarzane"
+  },
+  "noTrackHint": {
+    "message": "Otwórz film na YouTube, żeby móc go stąd zablokować."
+  },
+  "banTrack": {
+    "message": "Nigdy nie odtwarzaj tego utworu"
+  },
+  "banChannel": {
+    "message": "Nigdy nie odtwarzaj tego kanału"
+  },
+  "blockedUntil": {
+    "message": "Zablokowane do {date}"
+  },
+  "currentRules": {
+    "message": "Obecne reguły"
+  },
+  "editRules": {
+    "message": "Zmień reguły"
+  },
+  "factThreshold": {
+    "message": "Próg"
+  },
+  "factCooldown": {
+    "message": "Odstęp"
+  },
+  "factWindow": {
+    "message": "Limit okna"
+  },
+  "factAttempts": {
+    "message": "Próby pominięcia"
+  },
+  "valueOff": {
+    "message": "Wyłączony"
+  },
+  "changesSaved": {
+    "message": "Zmiany zapisują się automatycznie."
+  },
+  "groupRepeat": {
+    "message": "Kiedy utwór liczy się jako powtórka"
   },
   "thresholdLabel": {
     "message": "Próg odsłuchania"
   },
-  "thresholdError": {
-    "message": "Wpisz całkowitą liczbę od 1 do 100."
+  "thresholdHelp": {
+    "message": "Utwór liczy się jako odsłuchany, gdy minie ta część jego długości."
   },
   "cooldownLabel": {
     "message": "Odstęp między odsłuchaniami"
   },
-  "cooldownError": {
-    "message": "Wpisz całkowitą liczbę albo 0, żeby go wyłączyć."
+  "cooldownHelp": {
+    "message": "Jak długo ten sam utwór pozostaje zablokowany. Wpisz 0, żeby wyłączyć."
   },
   "windowCountLabel": {
-    "message": "Liczba odsłuchań w oknie"
+    "message": "Dozwolone odsłuchy"
   },
-  "windowCountError": {
-    "message": "Wpisz całkowitą liczbę, co najmniej 1."
+  "windowCountHelp": {
+    "message": "Liczone w oknie poniżej."
   },
   "windowLengthLabel": {
     "message": "Długość okna"
   },
-  "windowLengthError": {
+  "windowLengthHelp": {
+    "message": "Okres przesuwny dla limitu powyżej."
+  },
+  "groupSkip": {
+    "message": "Gdy kolejka nie ma nic dozwolonego"
+  },
+  "attemptsLabel": {
+    "message": "Próby pominięcia"
+  },
+  "attemptsHelp": {
+    "message": "Ile kolejnych utworów sprawdzić, zanim odtwarzanie się zatrzyma."
+  },
+  "thresholdError": {
+    "message": "Wpisz całkowitą liczbę od 1 do 100."
+  },
+  "cooldownError": {
+    "message": "Wpisz całkowitą liczbę albo 0, żeby wyłączyć odstęp."
+  },
+  "positiveError": {
     "message": "Wpisz całkowitą liczbę, co najmniej 1."
   },
-  "maxSkipAttemptsLabel": {
-    "message": "Liczba prób pominięcia, gdy kolejka nie ma dozwolonego utworu"
+  "unitHours": {
+    "message": "godziny"
   },
-  "maxSkipAttemptsError": {
-    "message": "Wpisz całkowitą liczbę, co najmniej 1."
+  "unitDays": {
+    "message": "dni"
   },
-  "noTrackPlaying": {
-    "message": "Nic nie jest odtwarzane"
+  "unitWeeks": {
+    "message": "tygodnie"
   },
-  "banTrackButton": {
-    "message": "Nigdy nie odtwarzaj tego utworu"
+  "unitMonths": {
+    "message": "miesiące"
   },
-  "banChannelButton": {
-    "message": "Nigdy nie odtwarzaj tego kanału"
-  },
-  "bannedUntil": {
-    "message": "Zablokowane do $1."
-  },
-  "recentDecisionsTitle": {
+  "historyDecisions": {
     "message": "Ostatnie decyzje"
   },
-  "recentDecisionsEmpty": {
-    "message": "Brak decyzji."
-  },
-  "statisticsTitle": {
+  "historyStats": {
     "message": "Statystyki utworów"
   },
-  "statisticsEmpty": {
+  "decisionsEmpty": {
+    "message": "Brak decyzji."
+  },
+  "decisionsEmptyHint": {
+    "message": "Włącz coś na YouTube. Tu pojawi się ostatnich 20 decyzji."
+  },
+  "statsEmpty": {
     "message": "Brak statystyk."
   },
+  "statsEmptyHint": {
+    "message": "Liczniki pojawią się tutaj, gdy utwory zaczną być odtwarzane lub pomijane."
+  },
   "decisionPlayed": {
-    "message": "Odtworzono: $1"
+    "message": "Odtworzono"
   },
   "decisionSkipped": {
-    "message": "Pominięto: $1"
+    "message": "Pominięto"
   },
   "reasonFresh": {
     "message": "Nowy"
@@ -104,40 +176,163 @@
   "reasonBanChannel": {
     "message": "Zablokowany kanał"
   },
-  "trackStatisticsCounts": {
-    "message": "Próby startu: $1, zablokowane: $2, odtworzenia: $3"
+  "statAttempts": {
+    "message": "Próby"
   },
-  "trackStatisticsListening": {
-    "message": "Maks. odsłuchane: $1%, czas słuchania: $2 s"
+  "statSkipped": {
+    "message": "Pominięte"
   },
-  "trackStatisticsDays": {
-    "message": "Dni startu: $1"
+  "statPlayed": {
+    "message": "Odtworzone"
   },
-  "trackStatisticsDailyLine": {
-    "message": "$1: $2 prób, $3 zablokowane ($4), $5 odtworzeń, maks. $6%, $7 s"
+  "statHeard": {
+    "message": "Odsłuchane"
   },
-  "trackStatisticsReasonCount": {
-    "message": "$1: $2"
+  "statListened": {
+    "message": "Czas"
   },
-  "trackStatisticsNoBlocks": {
+  "statDays": {
+    "message": "Dni startu"
+  },
+  "dailyNone": {
     "message": "brak"
   },
   "dataTitle": {
     "message": "Dane"
   },
-  "eraseHistoryButton": {
+  "dataLocal": {
+    "message": "Zapisane tylko w tej przeglądarce."
+  },
+  "eraseHistory": {
     "message": "Wyczyść historię słuchania"
   },
-  "eraseAllButton": {
+  "eraseHistoryHelp": {
+    "message": "Pozwala znów odtwarzać odsłuchane utwory. Zostawia blokady, statystyki i ostatnie decyzje."
+  },
+  "eraseAll": {
     "message": "Wyczyść wszystkie dane"
   },
-  "eraseConfirmButton": {
+  "eraseAllHelp": {
+    "message": "Usuwa historię, blokady, statystyki, ostatnie decyzje i licznik pominięć z sesji. Zostawia reguły."
+  },
+  "eraseConfirm": {
     "message": "Potwierdź"
+  },
+  "eraseConfirmHint": {
+    "message": "Kliknij ponownie w ciągu 5 sekund."
   },
   "eraseHistoryDone": {
     "message": "Historia wyczyszczona."
   },
   "eraseAllDone": {
     "message": "Wszystkie dane wyczyszczone."
+  },
+  "today": {
+    "message": "Dziś"
+  },
+  "yesterday": {
+    "message": "Wczoraj"
+  },
+  "eraseHistoryTitle": {
+    "message": "Historia słuchania"
+  },
+  "eraseAllTitle": {
+    "message": "Wszystkie dane"
+  },
+  "extensionName": {
+    "message": "YT Anti-Repeat"
+  },
+  "extensionDescription": {
+    "message": "Pomija utwory z radia YouTube, których ostatnio słuchałeś."
+  },
+  "actionTitle": {
+    "message": "YT Anti-Repeat"
+  },
+  "languageCode": {
+    "message": "pl"
+  },
+  "statusLoading": {
+    "message": "Wczytywanie..."
+  },
+  "sectionsLabel": {
+    "message": "Sekcje"
+  },
+  "historyViewLabel": {
+    "message": "Widok historii"
+  },
+  "cooldownUnitLabel": {
+    "message": "Jednostka odstępu"
+  },
+  "windowLengthUnitLabel": {
+    "message": "Jednostka długości okna"
+  },
+  "factThresholdValue": {
+    "message": "{value}% odsłuchania"
+  },
+  "factWindowValue": {
+    "message": "{count} na {duration}"
+  },
+  "dayLabelFormat": {
+    "message": "{relative} · {date}"
+  },
+  "percentValue": {
+    "message": "{value}%"
+  },
+  "statDaysLine": {
+    "message": "{label}: {days}"
+  },
+  "statHeardValue": {
+    "message": "{label} {value}"
+  },
+  "statListenedValue": {
+    "message": "{label} {value}"
+  },
+  "listenedHoursMinutesSeconds": {
+    "message": "{hours}h {minutes}m {seconds}s"
+  },
+  "listenedHoursMinutes": {
+    "message": "{hours}h {minutes}m"
+  },
+  "listenedMinutesSeconds": {
+    "message": "{minutes}m {seconds}s"
+  },
+  "listenedMinutes": {
+    "message": "{minutes}m"
+  },
+  "listenedSeconds": {
+    "message": "{seconds}s"
+  },
+  "dailyCounts": {
+    "message": "{attempts, plural, one {# próba} few {# próby} many {# prób} other {# próby}} · {plays, plural, one {# odtworzenie} few {# odtworzenia} many {# odtworzeń} other {# odtworzenia}}"
+  },
+  "dailyDetails": {
+    "message": "{blocked} · {heard} · {listened}"
+  },
+  "dailySkippedNone": {
+    "message": "{label}: {value}"
+  },
+  "dailySkippedReasons": {
+    "message": "{label}: {total} ({reasons})"
+  },
+  "reasonCount": {
+    "message": "{reason} {count}"
+  },
+  "listJoin": {
+    "message": "{first}, {rest}"
+  },
+  "dayListMonth": {
+    "message": "{days} {monthYear}"
+  },
+  "durationHour": {
+    "message": "{count, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}"
+  },
+  "durationDay": {
+    "message": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dni}}"
+  },
+  "durationWeek": {
+    "message": "{count, plural, one {# tydzień} few {# tygodnie} many {# tygodni} other {# tygodnie}}"
+  },
+  "durationMonth": {
+    "message": "{count, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiące}}"
   }
 }

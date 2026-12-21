@@ -22,5 +22,8 @@
     "playwright-core": "^1.66.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "intl-messageformat": "^13.0.0"
   }
 }

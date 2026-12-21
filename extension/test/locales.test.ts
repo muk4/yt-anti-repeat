@@ -1,3 +1,4 @@
+import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, it } from "vitest";
 import englishMessages from "../_locales/en/messages.json";
 import polishMessages from "../_locales/pl/messages.json";
@@ -23,6 +24,12 @@ describe("locale messages", () => {
       .map(([key]) => key);
 
     expect(emptyKeys).toEqual([]);
+  });
+
+  it.each(locales)("$language messages parse as ICU MessageFormat", ({ language, messages }) => {
+    for (const [key, entry] of Object.entries(messages)) {
+      expect(() => new IntlMessageFormat(entry.message, language), key).not.toThrow();
+    }
   });
 
   it("the manifest localizes its name, description and action title", () => {

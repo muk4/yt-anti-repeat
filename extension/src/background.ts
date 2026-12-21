@@ -18,8 +18,21 @@ import {
   updateDailyStatistics,
 } from "./shared/storage";
 
+const BADGE_BACKGROUND_COLOR = "#0b6b5b";
+const BADGE_TEXT_COLOR = "#ffffff";
+
+async function configureBadgeAppearance(): Promise<void> {
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE_BACKGROUND_COLOR });
+  await chrome.action.setBadgeTextColor({ color: BADGE_TEXT_COLOR });
+}
+
 async function showSkipCount(skipCount: number): Promise<void> {
   await chrome.action.setBadgeText({ text: formatBadgeText(skipCount) });
+}
+
+async function initializeBadge(): Promise<void> {
+  await configureBadgeAppearance();
+  await showSkipCount(await loadSessionSkipCount());
 }
 
 async function clearSessionSkipCount(): Promise<void> {
@@ -107,4 +120,4 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   return false;
 });
 
-void loadSessionSkipCount().then(showSkipCount);
+void initializeBadge();
