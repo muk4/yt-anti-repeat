@@ -2,6 +2,13 @@
 
 Brave/Chromium (Manifest V3) extension that keeps YouTube's algorithm from looping the same music by skipping tracks you have already heard according to repeat rules.
 
+## Context
+
+The project is a practical check of the DeepSeek V4.1 Flash model and of two sets of AI skills:
+
+- [mattpocock/skills](https://github.com/mattpocock/skills) - engineering skills: spec, TDD, review, triage.
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) - interface design skills: shape, audit, polish.
+
 ## Screenshots
 
 | Now                                                    | Rules                                                    |
@@ -13,13 +20,6 @@ Brave/Chromium (Manifest V3) extension that keeps YouTube's algorithm from loopi
 | ![History tab with recent decisions](docs/screenshots/screenshot-3-1280x800.png) | ![History tab with track statistics](docs/screenshots/screenshot-4-1280x800.png) |
 
 ![Data tab](docs/screenshots/screenshot-5-1280x800.png)
-
-## Context
-
-The project is a practical check of the DeepSeek V4.1 Flash model and of two sets of AI skills:
-
-- [mattpocock/skills](https://github.com/mattpocock/skills) - engineering skills: spec, TDD, review, triage.
-- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) - interface design skills: shape, audit, polish.
 
 ## Development
 
