@@ -1,6 +1,13 @@
-# yt-anti-repeat
+# YT Anti-Repeat
 
 Brave/Chromium (Manifest V3) extension that keeps YouTube's algorithm from looping the same music by skipping tracks you have already heard according to repeat rules. Current capabilities and limitations are in PRODUCT.md.
+
+## Context
+
+The project is a practical check of the DeepSeek V4.1 Flash model and of two sets of AI skills:
+
+- [mattpocock/skills](https://github.com/mattpocock/skills) - engineering skills: spec, TDD, review, triage.
+- [pbakaus/impeccable](https://github.com/pbakaus/impeccable) - interface design skills: shape, audit, polish.
 
 ## Development
 
