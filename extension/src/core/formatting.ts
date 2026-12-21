@@ -58,16 +58,12 @@ export function joinLocalized(parts: readonly string[], format: FormatMessage): 
   return parts.reduce((joined, part) => (joined === "" ? part : format("listJoin", { first: joined, rest: part })), "");
 }
 
-export function formatFullDate(timestamp: number, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(timestamp));
+export function formatDate(timestamp: number, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(timestamp));
 }
 
 export function formatClockTime(timestamp: number, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(timestamp));
-}
-
-export function formatExpiryDate(timestamp: number, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(timestamp));
 }
 
 export function formatPercentage(percentage: number, locale: Locale, format: FormatMessage): string {
@@ -107,7 +103,7 @@ function dateFromDay(day: string): Date {
 }
 
 export function formatDayDate(day: string, locale: Locale): string {
-  return formatFullDate(dateFromDay(day).getTime(), locale);
+  return formatDate(dateFromDay(day).getTime(), locale);
 }
 
 export function formatDayList(days: readonly string[], locale: Locale, format: FormatMessage): string {
@@ -126,7 +122,7 @@ export function formatDayList(days: readonly string[], locale: Locale, format: F
 
   if (!isSameMonthAndYear) {
     return joinLocalized(
-      dates.map((date) => formatFullDate(date.getTime(), locale)),
+      dates.map((date) => formatDate(date.getTime(), locale)),
       format,
     );
   }
@@ -144,7 +140,7 @@ export function formatDayLabel(timestamp: number, now: number, locale: Locale, f
   const dayKey = dayFromTimestamp(timestamp);
   const todayKey = dayFromTimestamp(now);
   const yesterdayDate = new Date(now);
-  const formattedDate = formatFullDate(timestamp, locale);
+  const formattedDate = formatDate(timestamp, locale);
 
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
 

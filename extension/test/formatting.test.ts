@@ -5,12 +5,11 @@ import { toMilliseconds } from "../src/core/duration";
 import {
   createMessageFormatter,
   formatClockTime,
+  formatDate,
   formatDayDate,
   formatDayLabel,
   formatDayList,
   formatDuration,
-  formatExpiryDate,
-  formatFullDate,
   formatListened,
   formatPercentage,
   formatThreshold,
@@ -44,9 +43,9 @@ describe("resolveLocale", () => {
 describe("date and time formatting", () => {
   const timestamp = new Date(2026, 11, 20, 21, 9).getTime();
 
-  it("formats full dates by locale", () => {
-    expect(formatFullDate(timestamp, "en-GB")).toBe("20 Dec 2026");
-    expect(formatFullDate(timestamp, "pl-PL")).toBe("20 gru 2026");
+  it("formats dates by locale", () => {
+    expect(formatDate(timestamp, "en-GB")).toBe("20 Dec 2026");
+    expect(formatDate(timestamp, "pl-PL")).toBe("20 gru 2026");
   });
 
   it("formats clock times as HH:mm", () => {
@@ -58,8 +57,8 @@ describe("date and time formatting", () => {
   it("formats expiry dates in medium style", () => {
     const expiry = new Date(2027, 5, 20, 12).getTime();
 
-    expect(formatExpiryDate(expiry, "en-GB")).toBe("20 Jun 2027");
-    expect(formatExpiryDate(expiry, "pl-PL")).toBe("20 cze 2027");
+    expect(formatDate(expiry, "en-GB")).toBe("20 Jun 2027");
+    expect(formatDate(expiry, "pl-PL")).toBe("20 cze 2027");
   });
 
   it("formats a day key as a full date", () => {

@@ -6,11 +6,11 @@ import { type DecisionLogEvent, historyClearedEvent, type LogEvent, recentDecisi
 import {
   createMessageFormatter,
   formatClockTime,
+  formatDate,
   formatDayDate,
   formatDayLabel,
   formatDayList,
   formatDuration,
-  formatExpiryDate,
   formatListened,
   formatPercentage,
   formatThreshold,
@@ -275,7 +275,7 @@ function renderBanStatus(blockingBan: Ban | undefined) {
     return;
   }
 
-  banStatusText.textContent = formatMessage("blockedUntil", { date: formatExpiryDate(blockingBan.expiresAt, activeLocale) });
+  banStatusText.textContent = formatMessage("blockedUntil", { date: formatDate(blockingBan.expiresAt, activeLocale) });
 }
 
 function renderCurrentTrack() {
