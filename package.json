@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "npm run check && node scripts/build.mjs",
+    "deploy-dev": "npm run build && node scripts/deploy-dev.mjs",
     "test": "vitest run",
     "verify": "npm run build && node scripts/verify-extension.mjs",
     "format": "biome check --write . && node scripts/formatting/check-dashes.mjs --write",

@@ -25,3 +25,5 @@ CI runs these checks, including the Brave verification, on every push and pull r
 3. Open `brave://extensions`.
 4. Enable **Developer mode**.
 5. **Load unpacked** and pick `extension/dist/`.
+
+After code changes, `npm run deploy-dev` rebuilds and copies the extension to `%LOCALAPPDATA%\yt-anti-repeat-extension` (override with `EXTENSION_DEPLOY_DIR`), so the unpacked install survives branch switches.
