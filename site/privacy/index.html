@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Privacy policy for the YT Anti-Repeat browser extension." />
+    <title>Privacy Policy - YT Anti-Repeat</title>
+    <style>
+      :root {
+        --bg: #f1f5f3;
+        --surface: #ffffff;
+        --text: #13211e;
+        --muted: #52645f;
+        --line: #d4deda;
+        --accent: #0b6b5b;
+        --accent-soft: #dcefea;
+        --accent-text: #084a3f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--bg);
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--accent-text);
+        text-underline-offset: 3px;
+      }
+
+      .page {
+        width: min(100% - 32px, 820px);
+        margin: 0 auto;
+        padding: 40px 0 64px;
+      }
+
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .brand img {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+      }
+
+      .lang {
+        display: flex;
+        gap: 8px;
+        font-size: 14px;
+      }
+
+      .lang a {
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        text-decoration: none;
+      }
+
+      header h1 {
+        margin: 0 0 8px;
+        font-size: clamp(30px, 5vw, 42px);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+
+      .updated {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      main {
+        margin-top: 24px;
+        padding: 32px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+      }
+
+      section + section {
+        margin-top: 36px;
+        padding-top: 36px;
+        border-top: 1px solid var(--line);
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 25px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+
+      h3 {
+        margin: 24px 0 8px;
+        font-size: 17px;
+      }
+
+      p {
+        margin: 0 0 12px;
+      }
+
+      ul {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+
+      p:last-child,
+      ul:last-child {
+        margin-bottom: 0;
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      .notice {
+        margin: 18px 0 0;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--accent-text);
+        font-size: 14.5px;
+      }
+
+      footer {
+        margin-top: 24px;
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+      }
+
+      @media (max-width: 640px) {
+        .page {
+          padding-top: 24px;
+        }
+
+        .top {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        main {
+          padding: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="top">
+        <div class="brand"><img src="icon-128.png" alt="" />YT Anti-Repeat</div>
+        <nav class="lang" aria-label="Language">
+          <a href="#english">English</a>
+          <a href="#polski">Polski</a>
+        </nav>
+      </div>
+      <main>
+        <section id="english" lang="en">
+          <header>
+            <h1>Privacy Policy</h1>
+            <p class="updated">Effective date: 22 December 2026</p>
+          </header>
+          <p>
+            YT Anti-Repeat is a browser extension for YouTube. This policy explains which data the extension handles, where it is stored and
+            how you can remove it. The extension is a free project with no accounts, advertising or analytics.
+          </p>
+
+          <h3>Data the extension handles locally</h3>
+          <ul>
+            <li>
+              <strong>Video information:</strong> YouTube video IDs, titles and channel IDs of the tracks that play, are skipped or are banned.
+            </li>
+            <li>
+              <strong>Listening activity:</strong> plays, skips, skip reasons, listening time, watched percentage and timestamps used for the repeat
+              rules, recent decisions and statistics.
+            </li>
+            <li><strong>Bans:</strong> banned track or channel IDs and their expiry date.</li>
+            <li>
+              <strong>Settings:</strong> the on/off switch, listening threshold, cooldown, allowed listens, window length and skip attempts.
+            </li>
+            <li><strong>Session data:</strong> the currently playing track and the skip counter for the current browser session.</li>
+          </ul>
+
+          <h3>How data is stored</h3>
+          <p>
+            All data is stored only in your browser profile using <code>chrome.storage.local</code> and <code>chrome.storage.session</code>. It is
+            never sent to the developer or to any third party. The extension has no servers, no analytics, no tracking, no ads and no remote code.
+            It does not sell, rent, share or transfer user data, and no one reads it.
+          </p>
+
+          <h3>How data is used</h3>
+          <p>
+            The data is used only to provide the extension's single purpose: detect tracks you have already heard on YouTube, skip them according to
+            your repeat rules or bans, and show your recent decisions and listening statistics in the popup. It is not used for creditworthiness,
+            lending, advertising or any unrelated purpose.
+          </p>
+          <p class="notice">
+            The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use
+            requirements.
+          </p>
+
+          <h3>Retention and deletion</h3>
+          <p>
+            Data stays in your browser until you delete it. In the extension popup, open the Data tab to erase your listening history or all stored
+            data. Erasing all data removes history, bans, statistics, recent decisions and the session skip count, and keeps your rules. The currently
+            playing track stored for the session is cleared when the browser closes. Uninstalling the extension removes its stored data from your
+            browser.
+          </p>
+
+          <h3>Your choices</h3>
+          <p>
+            You can turn the extension off at any time, erase its data in the Data tab or uninstall it. You do not need an account or any personal
+            details to use it.
+          </p>
+
+          <h3>Changes to this policy</h3>
+          <p>If the extension's data handling changes, this page will be updated and the effective date above will change.</p>
+
+          <h3>Contact</h3>
+          <p>
+            Questions about privacy can be sent through
+            <a href="https://github.com/muk4/yt-anti-repeat/issues">GitHub Issues</a>.
+          </p>
+        </section>
+
+        <section id="polski" lang="pl">
+          <header>
+            <h2>Polityka prywatności</h2>
+            <p class="updated">Data wejścia w życie: 22 grudnia 2026</p>
+          </header>
+          <p>
+            YT Anti-Repeat to rozszerzenie przeglądarki dla YouTube. Ta polityka opisuje, jakie dane obsługuje rozszerzenie, gdzie są przechowywane i
+            jak możesz je usunąć. Rozszerzenie jest darmowym projektem bez kont, reklam i analityki.
+          </p>
+
+          <h3>Dane obsługiwane lokalnie</h3>
+          <ul>
+            <li>
+              <strong>Informacje o filmach:</strong> identyfikatory, tytuły i identyfikatory kanałów filmów z YouTube, które są odtwarzane, pomijane lub
+              zablokowane.
+            </li>
+            <li>
+              <strong>Aktywność słuchania:</strong> odtworzenia, pominięcia, powody pominięć, czas słuchania, obejrzany procent i znaczniki czasu
+              używane przez reguły powtórek, ostatnie decyzje i statystyki.
+            </li>
+            <li><strong>Blokady:</strong> identyfikatory zablokowanych utworów lub kanałów oraz data wygaśnięcia blokady.</li>
+            <li>
+              <strong>Ustawienia:</strong> przełącznik włączania, próg słuchania, karencja, dozwolone odtworzenia, długość okna i liczba prób pominięcia.
+            </li>
+            <li><strong>Dane sesji:</strong> aktualnie odtwarzany utwór i licznik pominięć w bieżącej sesji przeglądarki.</li>
+          </ul>
+
+          <h3>Jak dane są przechowywane</h3>
+          <p>
+            Wszystkie dane są przechowywane wyłącznie w Twoim profilu przeglądarki w <code>chrome.storage.local</code> i
+            <code>chrome.storage.session</code>. Nie są wysyłane do dewelopera ani do żadnych osób trzecich. Rozszerzenie nie ma serwerów, analityki,
+            śledzenia, reklam ani zdalnego kodu. Nie sprzedaje, nie wynajmuje, nie udostępnia ani nie przekazuje danych użytkowników i nikt ich nie
+            czyta.
+          </p>
+
+          <h3>Jak dane są wykorzystywane</h3>
+          <p>
+            Dane służą wyłącznie do realizacji jedynego celu rozszerzenia: wykrywania utworów już słuchanych na YouTube, pomijania ich zgodnie z Twoimi
+            regułami powtórek lub blokadami oraz pokazywania ostatnich decyzji i statystyk słuchania w popupie. Nie są używane do oceny zdolności
+            kredytowej, udzielania pożyczek, reklam ani innych niezwiązanych celów.
+          </p>
+          <p class="notice">
+            Wykorzystanie informacji otrzymanych z interfejsów Google API będzie zgodne z polityką Chrome Web Store User Data Policy, w tym z
+            wymogami Limited Use.
+          </p>
+
+          <h3>Przechowywanie i usuwanie</h3>
+          <p>
+            Dane pozostają w przeglądarce do czasu ich usunięcia. W popupie rozszerzenia otwórz zakładkę Dane, aby usunąć historię słuchania lub
+            wszystkie zapisane dane. Usunięcie wszystkich danych usuwa historię, blokady, statystyki, ostatnie decyzje i licznik pominięć sesji, a
+            zachowuje reguły. Aktualnie odtwarzany utwór zapisany na potrzeby sesji jest czyszczony po zamknięciu przeglądarki. Odinstalowanie
+            rozszerzenia usuwa jego dane z przeglądarki.
+          </p>
+
+          <h3>Twoje wybory</h3>
+          <p>
+            Możesz w każdej chwili wyłączyć rozszerzenie, usunąć jego dane w zakładce Dane lub je odinstalować. Do korzystania nie potrzebujesz konta
+            ani danych osobowych.
+          </p>
+
+          <h3>Zmiany polityki</h3>
+          <p>Jeśli obsługa danych w rozszerzeniu się zmieni, ta strona zostanie zaktualizowana, a data wejścia w życie powyżej zmieniona.</p>
+
+          <h3>Kontakt</h3>
+          <p>
+            Pytania dotyczące prywatności możesz zadać przez
+            <a href="https://github.com/muk4/yt-anti-repeat/issues">GitHub Issues</a>.
+          </p>
+        </section>
+      </main>
+      <footer>YT Anti-Repeat</footer>
+    </div>
+  </body>
+</html>
