@@ -4,6 +4,7 @@ import { fromMilliseconds, isDurationUnit, toMilliseconds } from "./core/duratio
 import type { EraseScope } from "./core/erase";
 import { type DecisionLogEvent, historyClearedEvent, type LogEvent, recentDecisionEvents, settingsEvent } from "./core/eventLog";
 import {
+  createMessageFormatter,
   formatClockTime,
   formatDayDate,
   formatDayLabel,
@@ -12,7 +13,6 @@ import {
   formatExpiryDate,
   formatListened,
   formatPercentage,
-  formatPlural,
   formatThreshold,
   formatWindowLimit,
   joinLocalized,
@@ -135,6 +135,7 @@ const REASON_MESSAGE_KEYS: Record<DecisionReason, MessageKey> = {
 
 const localeSettings = resolveLocale(translate("languageCode"));
 const activeLocale = localeSettings.locale;
+const formatMessage = createMessageFormatter(activeLocale, translate);
 
 const enabledToggle = queryRequired<HTMLInputElement>("#enabled-toggle");
 const enabledStatus = queryRequired<HTMLSpanElement>("#enabled-status");
@@ -259,10 +260,9 @@ function renderEnabledState(isEnabled: boolean) {
 }
 
 function renderFacts(currentSettings: Settings) {
-  factThreshold.textContent = formatThreshold(currentSettings.thresholdPercentage, translate);
-  factCooldown.textContent =
-    currentSettings.cooldownMs === 0 ? translate("valueOff") : formatDuration(currentSettings.cooldownMs, activeLocale, translate);
-  factWindow.textContent = formatWindowLimit(currentSettings.windowCount, currentSettings.windowMs, activeLocale, translate);
+  factThreshold.textContent = formatThreshold(currentSettings.thresholdPercentage, formatMessage);
+  factCooldown.textContent = currentSettings.cooldownMs === 0 ? translate("valueOff") : formatDuration(currentSettings.cooldownMs, formatMessage);
+  factWindow.textContent = formatWindowLimit(currentSettings.windowCount, currentSettings.windowMs, formatMessage);
   factAttempts.textContent = String(currentSettings.maxSkipAttempts);
 }
 
@@ -275,7 +275,7 @@ function renderBanStatus(blockingBan: Ban | undefined) {
     return;
   }
 
-  banStatusText.textContent = translate("blockedUntil", formatExpiryDate(blockingBan.expiresAt, activeLocale));
+  banStatusText.textContent = formatMessage("blockedUntil", { date: formatExpiryDate(blockingBan.expiresAt, activeLocale) });
 }
 
 function renderCurrentTrack() {
@@ -461,7 +461,7 @@ function renderRecentDecisions(eventLog: LogEvent[], trackStatisticsList: TrackS
     const eventDayKey = dayFromTimestamp(event.t);
 
     if (eventDayKey !== currentDayKey) {
-      fragment.append(createDayHeading(formatDayLabel(event.t, now, activeLocale, translate)));
+      fragment.append(createDayHeading(formatDayLabel(event.t, now, activeLocale, formatMessage)));
       currentDayKey = eventDayKey;
     }
 
@@ -484,20 +484,21 @@ function formatBlockedReasons(blocked: Partial<Record<DecisionReason, number>>):
       return [];
     }
 
-    return [translate("reasonCount", [translate(REASON_MESSAGE_KEYS[reason]), String(count)])];
+    return [formatMessage("reasonCount", { reason: translate(REASON_MESSAGE_KEYS[reason]), count })];
   });
 
-  return joinLocalized(reasonCounts, translate);
+  return joinLocalized(reasonCounts, formatMessage);
 }
 
 function formatDailyBlocked(blocked: Partial<Record<DecisionReason, number>>): string {
   const blockedTotal = totalBlocked(blocked);
+  const skippedLabel = translate("statSkipped");
 
   if (blockedTotal === 0) {
-    return translate("dailySkippedNone", [translate("statSkipped"), translate("dailyNone")]);
+    return formatMessage("dailySkippedNone", { label: skippedLabel, value: translate("dailyNone") });
   }
 
-  return translate("dailySkippedReasons", [translate("statSkipped"), String(blockedTotal), formatBlockedReasons(blocked)]);
+  return formatMessage("dailySkippedReasons", { label: skippedLabel, total: blockedTotal, reasons: formatBlockedReasons(blocked) });
 }
 
 function statisticsMetrics(trackStatistics: TrackStatistics): StatisticsMetric[] {
@@ -505,8 +506,8 @@ function statisticsMetrics(trackStatistics: TrackStatistics): StatisticsMetric[]
     { labelKey: "statAttempts", value: String(trackStatistics.attempts) },
     { labelKey: "statSkipped", value: String(trackStatistics.blocked) },
     { labelKey: "statPlayed", value: String(trackStatistics.played) },
-    { labelKey: "statHeard", value: formatPercentage(trackStatistics.maxWatchedPercentage, activeLocale, translate) },
-    { labelKey: "statListened", value: formatListened(trackStatistics.listenedSeconds, translate) },
+    { labelKey: "statHeard", value: formatPercentage(trackStatistics.maxWatchedPercentage, activeLocale, formatMessage) },
+    { labelKey: "statListened", value: formatListened(trackStatistics.listenedSeconds, formatMessage) },
   ];
 }
 
@@ -519,18 +520,21 @@ function createMetric(metric: StatisticsMetric): HTMLSpanElement {
 }
 
 function formatDailyCounts(attempts: number, played: number): string {
-  const attemptsText = formatPlural("attemptCount", attempts, activeLocale, translate);
-  const playsText = formatPlural("playCount", played, activeLocale, translate);
-
-  return translate("dailyCounts", [attemptsText, playsText]);
+  return formatMessage("dailyCounts", { attempts, plays: played });
 }
 
 function formatDailyDetails(record: DailyTrackStatistics): string {
   const blockedText = formatDailyBlocked(record.blocked);
-  const heardText = translate("statHeardValue", [translate("statHeard"), formatPercentage(record.maxWatchedPercentage, activeLocale, translate)]);
-  const listenedText = translate("statListenedValue", [translate("statListened"), formatListened(record.listenedSeconds, translate)]);
+  const heardText = formatMessage("statHeardValue", {
+    label: translate("statHeard"),
+    value: formatPercentage(record.maxWatchedPercentage, activeLocale, formatMessage),
+  });
+  const listenedText = formatMessage("statListenedValue", {
+    label: translate("statListened"),
+    value: formatListened(record.listenedSeconds, formatMessage),
+  });
 
-  return translate("dailyDetails", [blockedText, heardText, listenedText]);
+  return formatMessage("dailyDetails", { blocked: blockedText, heard: heardText, listened: listenedText });
 }
 
 function createDailyRow(record: DailyTrackStatistics): HTMLDivElement {
@@ -560,7 +564,10 @@ function createTrackStatisticsItem(trackStatistics: TrackStatistics, dailyRecord
   const days = createElementWithClass(
     "span",
     "pa-stat-days",
-    translate("statDaysLine", [translate("statDays"), formatDayList(trackStatistics.days, activeLocale, translate)]),
+    formatMessage("statDaysLine", {
+      label: translate("statDays"),
+      days: formatDayList(trackStatistics.days, activeLocale, formatMessage),
+    }),
   );
   const daily = createElementWithClass("div", "pa-daily");
 

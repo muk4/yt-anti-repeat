@@ -45,7 +45,7 @@
     "message": "Nigdy nie odtwarzaj tego kanału"
   },
   "blockedUntil": {
-    "message": "Zablokowane do $1"
+    "message": "Zablokowane do {date}"
   },
   "currentRules": {
     "message": "Obecne reguły"
@@ -267,132 +267,72 @@
     "message": "Jednostka długości okna"
   },
   "factThresholdValue": {
-    "message": "$1% odsłuchania"
+    "message": "{value}% odsłuchania"
   },
   "factWindowValue": {
-    "message": "$1 na $2"
+    "message": "{count} na {duration}"
   },
   "dayLabelFormat": {
-    "message": "$1 · $2"
+    "message": "{relative} · {date}"
   },
   "percentValue": {
-    "message": "$1%"
+    "message": "{value}%"
   },
   "statDaysLine": {
-    "message": "$1: $2"
+    "message": "{label}: {days}"
   },
   "statHeardValue": {
-    "message": "$1 $2"
+    "message": "{label} {value}"
   },
   "statListenedValue": {
-    "message": "$1 $2"
+    "message": "{label} {value}"
   },
   "listenedHoursMinutesSeconds": {
-    "message": "$1h $2m $3s"
+    "message": "{hours}h {minutes}m {seconds}s"
   },
   "listenedHoursMinutes": {
-    "message": "$1h $2m"
+    "message": "{hours}h {minutes}m"
   },
   "listenedMinutesSeconds": {
-    "message": "$1m $2s"
+    "message": "{minutes}m {seconds}s"
   },
   "listenedMinutes": {
-    "message": "$1m"
+    "message": "{minutes}m"
   },
   "listenedSeconds": {
-    "message": "$1s"
+    "message": "{seconds}s"
   },
   "dailyCounts": {
-    "message": "$1 · $2"
+    "message": "{attempts, plural, one {# próba} few {# próby} many {# prób} other {# próby}} · {plays, plural, one {# odtworzenie} few {# odtworzenia} many {# odtworzeń} other {# odtworzenia}}"
   },
   "dailyDetails": {
-    "message": "$1 · $2 · $3"
+    "message": "{blocked} · {heard} · {listened}"
   },
   "dailySkippedNone": {
-    "message": "$1: $2"
+    "message": "{label}: {value}"
   },
   "dailySkippedReasons": {
-    "message": "$1: $2 ($3)"
+    "message": "{label}: {total} ({reasons})"
   },
   "reasonCount": {
-    "message": "$1 $2"
+    "message": "{reason} {count}"
   },
   "listJoin": {
-    "message": "$1, $2"
+    "message": "{first}, {rest}"
   },
   "dayListMonth": {
-    "message": "$1 $2"
+    "message": "{days} {monthYear}"
   },
-  "durationHourOne": {
-    "message": "$1 godzina"
+  "durationHour": {
+    "message": "{count, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}"
   },
-  "durationHourFew": {
-    "message": "$1 godziny"
+  "durationDay": {
+    "message": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dni}}"
   },
-  "durationHourMany": {
-    "message": "$1 godzin"
+  "durationWeek": {
+    "message": "{count, plural, one {# tydzień} few {# tygodnie} many {# tygodni} other {# tygodnie}}"
   },
-  "durationHourOther": {
-    "message": "$1 godziny"
-  },
-  "durationDayOne": {
-    "message": "$1 dzień"
-  },
-  "durationDayFew": {
-    "message": "$1 dni"
-  },
-  "durationDayMany": {
-    "message": "$1 dni"
-  },
-  "durationDayOther": {
-    "message": "$1 dni"
-  },
-  "durationWeekOne": {
-    "message": "$1 tydzień"
-  },
-  "durationWeekFew": {
-    "message": "$1 tygodnie"
-  },
-  "durationWeekMany": {
-    "message": "$1 tygodni"
-  },
-  "durationWeekOther": {
-    "message": "$1 tygodnie"
-  },
-  "durationMonthOne": {
-    "message": "$1 miesiąc"
-  },
-  "durationMonthFew": {
-    "message": "$1 miesiące"
-  },
-  "durationMonthMany": {
-    "message": "$1 miesięcy"
-  },
-  "durationMonthOther": {
-    "message": "$1 miesiące"
-  },
-  "attemptCountOne": {
-    "message": "$1 próba"
-  },
-  "attemptCountFew": {
-    "message": "$1 próby"
-  },
-  "attemptCountMany": {
-    "message": "$1 prób"
-  },
-  "attemptCountOther": {
-    "message": "$1 próby"
-  },
-  "playCountOne": {
-    "message": "$1 odtworzenie"
-  },
-  "playCountFew": {
-    "message": "$1 odtworzenia"
-  },
-  "playCountMany": {
-    "message": "$1 odtworzeń"
-  },
-  "playCountOther": {
-    "message": "$1 odtworzenia"
+  "durationMonth": {
+    "message": "{count, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiące}}"
   }
 }

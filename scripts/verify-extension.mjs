@@ -986,7 +986,7 @@ async function assertTrimmedEventLog(page, expectedStatisticsText) {
 function blockedUntilText(messages, locale, expiresAt) {
   const formattedDate = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(expiresAt));
 
-  return messages.blockedUntil.message.replace("$1", formattedDate);
+  return messages.blockedUntil.message.replace("{date}", formattedDate);
 }
 
 async function assertBanFlow(page, bundle, messages) {

@@ -45,7 +45,7 @@
     "message": "Never play this channel"
   },
   "blockedUntil": {
-    "message": "Blocked until $1"
+    "message": "Blocked until {date}"
   },
   "currentRules": {
     "message": "Current rules"
@@ -267,132 +267,72 @@
     "message": "Window length unit"
   },
   "factThresholdValue": {
-    "message": "$1% heard"
+    "message": "{value}% heard"
   },
   "factWindowValue": {
-    "message": "$1 per $2"
+    "message": "{count} per {duration}"
   },
   "dayLabelFormat": {
-    "message": "$1 · $2"
+    "message": "{relative} · {date}"
   },
   "percentValue": {
-    "message": "$1%"
+    "message": "{value}%"
   },
   "statDaysLine": {
-    "message": "$1: $2"
+    "message": "{label}: {days}"
   },
   "statHeardValue": {
-    "message": "$1 $2"
+    "message": "{label} {value}"
   },
   "statListenedValue": {
-    "message": "$1 $2"
+    "message": "{label} {value}"
   },
   "listenedHoursMinutesSeconds": {
-    "message": "$1h $2m $3s"
+    "message": "{hours}h {minutes}m {seconds}s"
   },
   "listenedHoursMinutes": {
-    "message": "$1h $2m"
+    "message": "{hours}h {minutes}m"
   },
   "listenedMinutesSeconds": {
-    "message": "$1m $2s"
+    "message": "{minutes}m {seconds}s"
   },
   "listenedMinutes": {
-    "message": "$1m"
+    "message": "{minutes}m"
   },
   "listenedSeconds": {
-    "message": "$1s"
+    "message": "{seconds}s"
   },
   "dailyCounts": {
-    "message": "$1 · $2"
+    "message": "{attempts, plural, one {# attempt} other {# attempts}} · {plays, plural, one {# play} other {# plays}}"
   },
   "dailyDetails": {
-    "message": "$1 · $2 · $3"
+    "message": "{blocked} · {heard} · {listened}"
   },
   "dailySkippedNone": {
-    "message": "$1: $2"
+    "message": "{label}: {value}"
   },
   "dailySkippedReasons": {
-    "message": "$1: $2 ($3)"
+    "message": "{label}: {total} ({reasons})"
   },
   "reasonCount": {
-    "message": "$1 $2"
+    "message": "{reason} {count}"
   },
   "listJoin": {
-    "message": "$1, $2"
+    "message": "{first}, {rest}"
   },
   "dayListMonth": {
-    "message": "$1 $2"
+    "message": "{days} {monthYear}"
   },
-  "durationHourOne": {
-    "message": "$1 hour"
+  "durationHour": {
+    "message": "{count, plural, one {# hour} other {# hours}}"
   },
-  "durationHourFew": {
-    "message": "$1 hours"
+  "durationDay": {
+    "message": "{count, plural, one {# day} other {# days}}"
   },
-  "durationHourMany": {
-    "message": "$1 hours"
+  "durationWeek": {
+    "message": "{count, plural, one {# week} other {# weeks}}"
   },
-  "durationHourOther": {
-    "message": "$1 hours"
-  },
-  "durationDayOne": {
-    "message": "$1 day"
-  },
-  "durationDayFew": {
-    "message": "$1 days"
-  },
-  "durationDayMany": {
-    "message": "$1 days"
-  },
-  "durationDayOther": {
-    "message": "$1 days"
-  },
-  "durationWeekOne": {
-    "message": "$1 week"
-  },
-  "durationWeekFew": {
-    "message": "$1 weeks"
-  },
-  "durationWeekMany": {
-    "message": "$1 weeks"
-  },
-  "durationWeekOther": {
-    "message": "$1 weeks"
-  },
-  "durationMonthOne": {
-    "message": "$1 month"
-  },
-  "durationMonthFew": {
-    "message": "$1 months"
-  },
-  "durationMonthMany": {
-    "message": "$1 months"
-  },
-  "durationMonthOther": {
-    "message": "$1 months"
-  },
-  "attemptCountOne": {
-    "message": "$1 attempt"
-  },
-  "attemptCountFew": {
-    "message": "$1 attempts"
-  },
-  "attemptCountMany": {
-    "message": "$1 attempts"
-  },
-  "attemptCountOther": {
-    "message": "$1 attempts"
-  },
-  "playCountOne": {
-    "message": "$1 play"
-  },
-  "playCountFew": {
-    "message": "$1 plays"
-  },
-  "playCountMany": {
-    "message": "$1 plays"
-  },
-  "playCountOther": {
-    "message": "$1 plays"
+  "durationMonth": {
+    "message": "{count, plural, one {# month} other {# months}}"
   }
 }
