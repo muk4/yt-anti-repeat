@@ -512,6 +512,16 @@ async function disableThroughPopup(page, expectedPopup) {
     return storedData.settings?.enabled === false;
   });
   assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusDisabled);
+  await waitForStoredValue(
+    page,
+    EVENT_LOG_KEY,
+    (eventLog) => {
+      const lastEvent = eventLog?.at(-1);
+
+      return lastEvent?.type === "settings" && lastEvent.changed?.enabled === false;
+    },
+    "The log must record disabling the extension",
+  );
 }
 
 async function assertPopupDisabled(page, expectedPopup) {
