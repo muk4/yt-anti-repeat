@@ -133,7 +133,7 @@ const REASON_MESSAGE_KEYS: Record<DecisionReason, MessageKey> = {
   "ban-channel": "reasonBanChannel",
 };
 
-const localeSettings = resolveLocale(chrome.i18n.getUILanguage());
+const localeSettings = resolveLocale(translate("languageCode"));
 const activeLocale = localeSettings.locale;
 
 const enabledToggle = queryRequired<HTMLInputElement>("#enabled-toggle");

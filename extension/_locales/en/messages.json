@@ -248,6 +248,9 @@
   "actionTitle": {
     "message": "YT Anti-Repeat"
   },
+  "languageCode": {
+    "message": "en"
+  },
   "statusLoading": {
     "message": "Loading..."
   },
