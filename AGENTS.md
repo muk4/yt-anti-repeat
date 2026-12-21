@@ -2,7 +2,7 @@
 
 Browser extension for Brave/Chromium (Manifest V3) that keeps YouTube's algorithm from looping the same music by skipping tracks you have already heard according to repeat rules.
 
-- `extension/src/` - TypeScript sources; build to `extension/dist/`, and `npm run deploy-dev` copies it to `EXTENSION_DEPLOY_DIR`, which is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run check`, `npm run format`, `npm run verify`.
+- `extension/src/` - TypeScript sources; build to `extension/dist/`, and `npm run deploy-dev` copies it to `YTAR_EXTENSION_DEPLOY_DIR`, which is what loads in `brave://extensions` as unpacked. `npm run build`, `npm test`, `npm run check`, `npm run format`, `npm run verify`.
 - `extension/test/` - Vitest tests for pure modules.
 - `scripts/` - build and harness verifying the extension in Brave.
 

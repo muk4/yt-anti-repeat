@@ -3,14 +3,14 @@ import { cp, mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const extensionOutputDir = fileURLToPath(new URL("../extension/dist/", import.meta.url));
-const deployDir = process.env.EXTENSION_DEPLOY_DIR;
+const deployDir = process.env.YTAR_EXTENSION_DEPLOY_DIR;
 
 if (!deployDir) {
-  throw new Error("Set EXTENSION_DEPLOY_DIR");
+  throw new Error("Set YTAR_EXTENSION_DEPLOY_DIR");
 }
 
 if (!existsSync(deployDir) || !statSync(deployDir).isDirectory()) {
-  throw new Error(`EXTENSION_DEPLOY_DIR is not an existing directory: ${deployDir}`);
+  throw new Error(`YTAR_EXTENSION_DEPLOY_DIR is not an existing directory: ${deployDir}`);
 }
 
 await rm(deployDir, { recursive: true, force: true });
