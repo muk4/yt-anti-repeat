@@ -3,6 +3,17 @@ import { DECISION_REASONS, type DecisionReason } from "./core/decision";
 import { fromMilliseconds, isDurationUnit, toMilliseconds } from "./core/duration";
 import type { EraseScope } from "./core/erase";
 import { type DecisionLogEvent, historyClearedEvent, type LogEvent, recentDecisionEvents, settingsEvent } from "./core/eventLog";
+import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
+import {
+  aggregateTrackStatistics,
+  type DailyStatisticsByTrack,
+  type DailyTrackStatistics,
+  dayFromTimestamp,
+  type TrackStatistics,
+} from "./core/statistics";
+import { requestSkipCountReset } from "./shared/badge";
+import { requestBan, requestBans } from "./shared/bansMessages";
+import type { CurrentTrack } from "./shared/currentTrack";
 import {
   createMessageFormatter,
   formatClockTime,
@@ -17,18 +28,7 @@ import {
   formatWindowLimit,
   joinLocalized,
   resolveLocale,
-} from "./core/formatting";
-import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
-import {
-  aggregateTrackStatistics,
-  type DailyStatisticsByTrack,
-  type DailyTrackStatistics,
-  dayFromTimestamp,
-  type TrackStatistics,
-} from "./core/statistics";
-import { requestSkipCountReset } from "./shared/badge";
-import { requestBan, requestBans } from "./shared/bansMessages";
-import type { CurrentTrack } from "./shared/currentTrack";
+} from "./shared/formatting";
 import { type MessageKey, translate, translateDocument } from "./shared/i18n";
 import {
   appendToEventLog,

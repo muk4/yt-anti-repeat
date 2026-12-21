@@ -16,7 +16,7 @@ import {
   formatWindowLimit,
   joinLocalized,
   resolveLocale,
-} from "../src/core/formatting";
+} from "../src/shared/formatting";
 import type { MessageKey } from "../src/shared/i18n";
 
 function messageTemplate(messages: Record<string, { message: string }>): (key: MessageKey) => string {

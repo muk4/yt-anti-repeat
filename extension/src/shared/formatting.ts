@@ -1,7 +1,7 @@
 import { IntlMessageFormat } from "intl-messageformat";
-import type { MessageKey } from "../shared/i18n";
-import { type DurationUnit, fromMilliseconds } from "./duration";
-import { dayFromTimestamp } from "./statistics";
+import { type DurationUnit, fromMilliseconds } from "../core/duration";
+import { dayFromTimestamp } from "../core/statistics";
+import type { MessageKey } from "./i18n";
 
 type SupportedLanguage = "en" | "pl";
 type Locale = "en-GB" | "pl-PL";
