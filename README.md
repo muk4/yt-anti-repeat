@@ -1,6 +1,6 @@
 # YT Anti-Repeat
 
-Brave/Chromium (Manifest V3) extension that keeps YouTube's algorithm from looping the same music by skipping tracks you have already heard according to repeat rules. Current capabilities and limitations are in PRODUCT.md.
+Brave/Chromium (Manifest V3) extension that keeps YouTube's algorithm from looping the same music by skipping tracks you have already heard according to repeat rules.
 
 ## Context
 
