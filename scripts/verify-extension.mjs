@@ -34,34 +34,19 @@ const ICON_SIZES = [16, 32, 48, 128];
 const POPUP_WIDTH = 380;
 const POPUP_HEIGHT = 600;
 
-const englishPopup = {
-  statusActive: "Active on YouTube",
-  statusPaused: "Paused",
-  switchOn: "On",
-  switchOff: "Off",
-  switchAria: "Skip repeats on YouTube",
-};
+const EXPECTED_BADGE_BACKGROUND = [11, 107, 91, 255];
+const EXPECTED_BADGE_TEXT = [255, 255, 255, 255];
 
 const locales = [
-  {
-    language: "pl",
-    bundle: "pl",
-    popup: {
-      statusActive: "Działa na YouTube",
-      statusPaused: "Wstrzymane",
-      switchOn: "Wł.",
-      switchOff: "Wył.",
-      switchAria: "Pomijaj powtórki na YouTube",
-    },
-    description: "Polish",
-  },
-  { language: "en", bundle: "en", popup: englishPopup, description: "English" },
-  { language: "de", bundle: "en", popup: englishPopup, description: "an unsupported language" },
+  { language: "pl", bundle: "pl", description: "Polish" },
+  { language: "en", bundle: "en", description: "English" },
+  { language: "de", bundle: "en", description: "an unsupported language" },
 ];
 
 const formattingByBundle = {
   en: {
     locale: "en-GB",
+    valueOff: "Off",
     defaultFacts: { threshold: "80% heard", cooldown: "1 week", window: "2 per 1 month", attempts: "3" },
     statsMetrics: [
       { label: "Attempts", value: "3" },
@@ -82,6 +67,7 @@ const formattingByBundle = {
   },
   pl: {
     locale: "pl-PL",
+    valueOff: "Wyłączony",
     defaultFacts: { threshold: "80% odsłuchania", cooldown: "1 tydzień", window: "2 na 1 miesiąc", attempts: "3" },
     statsMetrics: [
       { label: "Próby", value: "3" },
@@ -293,11 +279,11 @@ async function assertLocalizedPopup(page, locale, messages) {
   assert.equal(await page.locator('[data-i18n="brand"]').textContent(), messages.brand.message);
   assert.equal(await page.title(), messages.extensionName.message);
   assert.equal(await page.evaluate(() => document.documentElement.lang), locale.bundle);
-  assert.equal(await page.locator("#enabled-status").textContent(), locale.popup.statusActive);
+  assert.equal(await page.locator("#enabled-status").textContent(), messages.statusActive.message);
   assert.equal(await page.locator("#enabled-status").getAttribute("role"), "status");
-  assert.equal(await page.locator("#switch-text").textContent(), locale.popup.switchOn);
+  assert.equal(await page.locator("#switch-text").textContent(), messages.switchOn.message);
   assert.equal(await page.locator("#enabled-toggle").isChecked(), true);
-  assert.equal(await page.locator("#enabled-toggle").getAttribute("aria-label"), locale.popup.switchAria);
+  assert.equal(await page.locator("#enabled-toggle").getAttribute("aria-label"), messages.switchAria.message);
 
   for (const [tabId, messageKey] of [
     ["tab-now", "tabNow"],
@@ -501,19 +487,59 @@ async function assertNoClippedText(page) {
 async function readThemeColors(page) {
   return page.evaluate(() => {
     const style = getComputedStyle(document.body);
+    const rootStyle = getComputedStyle(document.documentElement);
 
-    return { background: style.backgroundColor, text: style.color };
+    function readToken(name) {
+      return rootStyle.getPropertyValue(name).trim();
+    }
+
+    return {
+      background: style.backgroundColor,
+      text: style.color,
+      muted: readToken("--a-muted"),
+      accent: readToken("--a-accent"),
+      accentSoft: readToken("--a-accent-soft"),
+      danger: readToken("--a-danger"),
+      warnText: readToken("--a-warn-text"),
+      successText: readToken("--a-success-text"),
+    };
   });
 }
 
 async function assertThemeSwitch(page, language) {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === "rgb(14, 22, 20)");
-  assert.deepEqual(await readThemeColors(page), { background: "rgb(14, 22, 20)", text: "rgb(232, 240, 238)" }, "Dark theme tokens");
+  assert.deepEqual(
+    await readThemeColors(page),
+    {
+      background: "rgb(14, 22, 20)",
+      text: "rgb(232, 240, 238)",
+      muted: "#9baca8",
+      accent: "#63c7b2",
+      accentSoft: "#14362f",
+      danger: "#ff9a8e",
+      warnText: "#f1c27a",
+      successText: "#8dd7af",
+    },
+    "Dark theme tokens",
+  );
   await captureScreenshot(page, `popup-${language}-dark.png`);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === "rgb(241, 245, 243)");
-  assert.deepEqual(await readThemeColors(page), { background: "rgb(241, 245, 243)", text: "rgb(19, 33, 30)" }, "Light theme tokens");
+  assert.deepEqual(
+    await readThemeColors(page),
+    {
+      background: "rgb(241, 245, 243)",
+      text: "rgb(19, 33, 30)",
+      muted: "#52645f",
+      accent: "#0b6b5b",
+      accentSoft: "#dcefea",
+      danger: "#b3261e",
+      warnText: "#7a4b00",
+      successText: "#17603f",
+    },
+    "Light theme tokens",
+  );
 }
 
 async function openLoadingPopup(browserContext, extensionId) {
@@ -553,7 +579,7 @@ async function assertLoadingState(browserContext, extensionId, locale, messages)
     await captureScreenshot(page, `popup-${locale.language}-loading.png`);
     await page.evaluate(() => globalThis.__releasePopupStorage());
     await waitForPopupLoaded(page);
-    assert.equal(await page.locator("#enabled-status").textContent(), locale.popup.statusActive);
+    assert.equal(await page.locator("#enabled-status").textContent(), messages.statusActive.message);
   } finally {
     await page.close();
   }
@@ -651,6 +677,14 @@ async function changeSettingsThroughPopup(page, bundle) {
   await waitForStoredSetting(page, "cooldownMs", 30 * HOUR_MS);
   await waitForText(page, "#fact-cooldown", durationText(bundle, "30 hours", "30 godzin"));
 
+  await setNumberField(page, "#cooldown-input", 0);
+  await waitForStoredSetting(page, "cooldownMs", 0);
+  await waitForText(page, "#fact-cooldown", formattingByBundle[bundle].valueOff);
+
+  await setNumberField(page, "#cooldown-input", 30);
+  await waitForStoredSetting(page, "cooldownMs", 30 * HOUR_MS);
+  await waitForText(page, "#fact-cooldown", durationText(bundle, "30 hours", "30 godzin"));
+
   await setNumberField(page, "#window-count-input", 3);
   await waitForStoredSetting(page, "windowCount", 3);
   await waitForText(page, "#fact-window", durationText(bundle, "3 per 1 month", "3 na 1 miesiąc"));
@@ -696,6 +730,18 @@ async function assertValidation(page, bundle, messages) {
   assert.equal((await readStoredSettings(page)).windowCount, 3, "A zero window count must not reach storage");
   await setNumberField(page, "#window-count-input", 3);
   await assertFieldErrorCleared(page, "#window-count-input", "#window-count-error");
+
+  await setNumberField(page, "#window-length-input", 0);
+  await assertFieldErrorVisible(page, "#window-length-input", "#window-length-error", messages.positiveError.message);
+  assert.equal((await readStoredSettings(page)).windowMs, 30 * DAY_MS, "A zero window length must not reach storage");
+  await setNumberField(page, "#window-length-input", 1);
+  await assertFieldErrorCleared(page, "#window-length-input", "#window-length-error");
+
+  await setNumberField(page, "#attempts-input", 0);
+  await assertFieldErrorVisible(page, "#attempts-input", "#attempts-error", messages.positiveError.message);
+  assert.equal((await readStoredSettings(page)).maxSkipAttempts, 5, "Zero skip attempts must not reach storage");
+  await setNumberField(page, "#attempts-input", 5);
+  await assertFieldErrorCleared(page, "#attempts-input", "#attempts-error");
 }
 
 async function assertCorruptedSettingsFallback(page) {
@@ -734,21 +780,33 @@ function readBadgeText(page) {
   return page.evaluate(() => chrome.action.getBadgeText({}));
 }
 
-async function assertBadgeAppearance(page) {
-  await page.waitForFunction(async () => {
-    const background = await chrome.action.getBadgeBackgroundColor({});
-    const text = await chrome.action.getBadgeTextColor({});
-
-    return background[0] === 11 && background[1] === 107 && background[2] === 91 && text[0] === 255 && text[1] === 255 && text[2] === 255;
-  });
-
-  const colors = await page.evaluate(async () => ({
+function readBadgeColors(page) {
+  return page.evaluate(async () => ({
     background: await chrome.action.getBadgeBackgroundColor({}),
     text: await chrome.action.getBadgeTextColor({}),
   }));
+}
 
-  assert.deepEqual([...colors.background], [11, 107, 91, 255], "The badge background must be #0B6B5B");
-  assert.deepEqual([...colors.text], [255, 255, 255, 255], "The badge text must be white");
+function matchesBadgeColors(colors) {
+  return (
+    colors.background.length === 4 &&
+    EXPECTED_BADGE_BACKGROUND.every((value, index) => colors.background[index] === value) &&
+    colors.text.length === 4 &&
+    EXPECTED_BADGE_TEXT.every((value, index) => colors.text[index] === value)
+  );
+}
+
+async function assertBadgeAppearance(page) {
+  const deadline = Date.now() + STORAGE_WAIT_TIMEOUT_MS;
+  let colors = await readBadgeColors(page);
+
+  while (Date.now() < deadline && !matchesBadgeColors(colors)) {
+    await page.waitForTimeout(STORAGE_WAIT_INTERVAL_MS);
+    colors = await readBadgeColors(page);
+  }
+
+  assert.deepEqual([...colors.background], EXPECTED_BADGE_BACKGROUND, "The badge background must be #0B6B5B");
+  assert.deepEqual([...colors.text], EXPECTED_BADGE_TEXT, "The badge text must be white");
 }
 
 function readStoredSkipCount(page) {
@@ -1029,20 +1087,20 @@ async function assertBadgeReset(page) {
   assert.equal(await readBadgeText(page), "", "The badge must be empty after a browser restart");
 }
 
-async function disableThroughPopup(page, expectedPopup) {
+async function disableThroughPopup(page, messages) {
   await page.locator(".pa-switch").click();
   await waitForStoredSetting(page, "enabled", false);
-  await waitForText(page, "#enabled-status", expectedPopup.statusPaused);
+  await waitForText(page, "#enabled-status", messages.statusPaused.message);
   assert.equal(await page.locator("#enabled-toggle").isChecked(), false);
-  assert.equal(await page.locator("#switch-text").textContent(), expectedPopup.switchOff);
+  assert.equal(await page.locator("#switch-text").textContent(), messages.switchOff.message);
   assert.ok((await page.locator("body").getAttribute("class"))?.includes("is-paused"), "Paused state must be marked for styling");
 }
 
-async function assertPopupDisabled(page, expectedPopup) {
+async function assertPopupDisabled(page, messages) {
   assert.equal(await page.locator("#enabled-toggle").isChecked(), false);
-  assert.equal(await page.locator("#enabled-status").textContent(), expectedPopup.statusPaused);
-  assert.equal(await page.locator("#switch-text").textContent(), expectedPopup.switchOff);
-  assert.equal(await page.locator("#enabled-toggle").getAttribute("aria-label"), expectedPopup.switchAria);
+  assert.equal(await page.locator("#enabled-status").textContent(), messages.statusPaused.message);
+  assert.equal(await page.locator("#switch-text").textContent(), messages.switchOff.message);
+  assert.equal(await page.locator("#enabled-toggle").getAttribute("aria-label"), messages.switchAria.message);
   assert.ok((await page.locator("body").getAttribute("class"))?.includes("is-paused"), "Paused state must survive a restart");
 }
 
@@ -1227,13 +1285,13 @@ function assertMetric(page, metricIndex, expectedMetric) {
 
 async function readFixedRegions(page) {
   return page.evaluate(() => {
-    function rectOf(selector) {
-      const rect = document.querySelector(selector).getBoundingClientRect();
+    function boundsOf(selector) {
+      const bounds = document.querySelector(selector).getBoundingClientRect();
 
-      return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+      return { top: bounds.top, left: bounds.left, width: bounds.width, height: bounds.height };
     }
 
-    return { header: rectOf(".pa-header"), tabs: rectOf(".pa-tabs") };
+    return { header: boundsOf(".pa-header"), tabs: boundsOf(".pa-tabs") };
   });
 }
 
@@ -1398,17 +1456,17 @@ async function verifyFirstSession(browserContext, extensionId, page, locale, mes
   await assertValidation(page, locale.bundle, messages);
   await captureScreenshot(page, `popup-${locale.language}-settings.png`);
 
-  await disableThroughPopup(page, locale.popup);
+  await disableThroughPopup(page, messages);
   await assertPausedEditing(page);
   await openTab(page, "now");
   await captureScreenshot(page, `popup-${locale.language}-paused.png`);
 }
 
-async function verifyRestartedSession(browserContext, extensionId, locale) {
+async function verifyRestartedSession(browserContext, extensionId, locale, messages) {
   const page = await openPopup(browserContext, extensionId);
 
   await assertBadgeAppearance(page);
-  await assertPopupDisabled(page, locale.popup);
+  await assertPopupDisabled(page, messages);
   await assertChangedPopupFields(page);
   await assertBadgeReset(page);
   await assertSettingsLog(page);
@@ -1435,7 +1493,7 @@ async function verifyLocale(braveExecutablePath, locale) {
     const restartedExtensionId = await readExtensionId(browserContext);
 
     assert.equal(restartedExtensionId, extensionId);
-    await verifyRestartedSession(browserContext, extensionId, locale);
+    await verifyRestartedSession(browserContext, extensionId, locale, messages);
     console.log(`${locale.description}: popup texts, settings and erasing survived a restart`);
   } finally {
     if (browserContext) {
@@ -1456,6 +1514,8 @@ async function assertSettingsLog(page) {
       { thresholdPercentage: 55 },
       { cooldownMs: DAY_MS },
       { cooldownMs: 30 * DAY_MS },
+      { cooldownMs: 30 * HOUR_MS },
+      { cooldownMs: 0 },
       { cooldownMs: 30 * HOUR_MS },
       { windowCount: 3 },
       { maxSkipAttempts: 5 },

@@ -15,6 +15,7 @@ import {
   formatPlural,
   formatThreshold,
   formatWindowLimit,
+  joinLocalized,
   resolveLocale,
   type Translate,
 } from "../src/core/formatting";
@@ -87,19 +88,25 @@ describe("formatDayList", () => {
   it("collapses days in the same month and year", () => {
     const days = ["2026-12-17", "2026-12-19", "2026-12-20"];
 
-    expect(formatDayList(days, "en-GB")).toBe("17, 19, 20 Dec 2026");
-    expect(formatDayList(days, "pl-PL")).toBe("17, 19, 20 gru 2026");
+    expect(formatDayList(days, "en-GB", english)).toBe("17, 19, 20 Dec 2026");
+    expect(formatDayList(days, "pl-PL", polish)).toBe("17, 19, 20 gru 2026");
   });
 
   it("lists full dates when months or years differ", () => {
     const days = ["2026-12-30", "2027-01-02"];
 
-    expect(formatDayList(days, "en-GB")).toBe("30 Dec 2026, 2 Jan 2027");
-    expect(formatDayList(days, "pl-PL")).toBe("30 gru 2026, 2 sty 2027");
+    expect(formatDayList(days, "en-GB", english)).toBe("30 Dec 2026, 2 Jan 2027");
+    expect(formatDayList(days, "pl-PL", polish)).toBe("30 gru 2026, 2 sty 2027");
   });
 
   it("returns an empty string for no days", () => {
-    expect(formatDayList([], "en-GB")).toBe("");
+    expect(formatDayList([], "en-GB", english)).toBe("");
+  });
+
+  it("joins lists with the locale separator", () => {
+    expect(joinLocalized(["17", "19", "20"], english)).toBe("17, 19, 20");
+    expect(joinLocalized(["Odstęp 2", "Limit okna 1"], polish)).toBe("Odstęp 2, Limit okna 1");
+    expect(joinLocalized([], english)).toBe("");
   });
 });
 
@@ -126,11 +133,11 @@ describe("formatDayLabel", () => {
 
 describe("formatPercentage", () => {
   it("keeps at most one decimal and follows the locale", () => {
-    expect(formatPercentage(92.5, "en-GB")).toBe("92.5");
-    expect(formatPercentage(92.46, "en-GB")).toBe("92.5");
-    expect(formatPercentage(100, "en-GB")).toBe("100");
-    expect(formatPercentage(18, "pl-PL")).toBe("18");
-    expect(formatPercentage(92.5, "pl-PL")).toBe("92,5");
+    expect(formatPercentage(92.5, "en-GB", english)).toBe("92.5%");
+    expect(formatPercentage(92.46, "en-GB", english)).toBe("92.5%");
+    expect(formatPercentage(100, "en-GB", english)).toBe("100%");
+    expect(formatPercentage(18, "pl-PL", polish)).toBe("18%");
+    expect(formatPercentage(92.5, "pl-PL", polish)).toBe("92,5%");
   });
 });
 
@@ -144,7 +151,8 @@ describe("formatListened", () => {
     [3600, "1h 0m"],
     [3662, "1h 1m 2s"],
   ])("formats %s seconds as %s", (seconds, expectedText) => {
-    expect(formatListened(seconds)).toBe(expectedText);
+    expect(formatListened(seconds, english)).toBe(expectedText);
+    expect(formatListened(seconds, polish)).toBe(expectedText);
   });
 });
 

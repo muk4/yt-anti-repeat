@@ -194,35 +194,8 @@
   "statDays": {
     "message": "Start days"
   },
-  "dailyDay": {
-    "message": "Day"
-  },
-  "dailyTries": {
-    "message": "Tries"
-  },
-  "dailySkipped": {
-    "message": "Skipped"
-  },
-  "dailyPlayed": {
-    "message": "Played"
-  },
-  "dailyHeard": {
-    "message": "Heard"
-  },
-  "dailyTime": {
-    "message": "Time"
-  },
   "dailyNone": {
     "message": "none"
-  },
-  "colTime": {
-    "message": "Time"
-  },
-  "colDecision": {
-    "message": "Decision"
-  },
-  "colTrack": {
-    "message": "Track"
   },
   "dataTitle": {
     "message": "Data"
@@ -254,26 +227,11 @@
   "eraseAllDone": {
     "message": "All data erased."
   },
-  "autosaveShort": {
-    "message": "Autosaves"
-  },
   "today": {
     "message": "Today"
   },
   "yesterday": {
     "message": "Yesterday"
-  },
-  "loggedDecisions": {
-    "message": "$1 logged"
-  },
-  "trackCount": {
-    "message": "$1 tracks"
-  },
-  "localOnly": {
-    "message": "Local only"
-  },
-  "last20": {
-    "message": "Last 20"
   },
   "eraseHistoryTitle": {
     "message": "Listening history"
@@ -310,6 +268,57 @@
   },
   "factWindowValue": {
     "message": "$1 per $2"
+  },
+  "dayLabelFormat": {
+    "message": "$1 · $2"
+  },
+  "percentValue": {
+    "message": "$1%"
+  },
+  "statDaysLine": {
+    "message": "$1: $2"
+  },
+  "statHeardValue": {
+    "message": "$1 $2"
+  },
+  "statListenedValue": {
+    "message": "$1 $2"
+  },
+  "listenedHoursMinutesSeconds": {
+    "message": "$1h $2m $3s"
+  },
+  "listenedHoursMinutes": {
+    "message": "$1h $2m"
+  },
+  "listenedMinutesSeconds": {
+    "message": "$1m $2s"
+  },
+  "listenedMinutes": {
+    "message": "$1m"
+  },
+  "listenedSeconds": {
+    "message": "$1s"
+  },
+  "dailyCounts": {
+    "message": "$1 · $2"
+  },
+  "dailyDetails": {
+    "message": "$1 · $2 · $3"
+  },
+  "dailySkippedNone": {
+    "message": "$1: $2"
+  },
+  "dailySkippedReasons": {
+    "message": "$1: $2 ($3)"
+  },
+  "reasonCount": {
+    "message": "$1 $2"
+  },
+  "listJoin": {
+    "message": "$1, $2"
+  },
+  "dayListMonth": {
+    "message": "$1 $2"
   },
   "durationHourOne": {
     "message": "$1 hour"

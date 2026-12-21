@@ -15,6 +15,7 @@ import {
   formatPlural,
   formatThreshold,
   formatWindowLimit,
+  joinLocalized,
   resolveLocale,
 } from "./core/formatting";
 import { type NumberRange, type NumberSetting, parseSettingsNumber, SETTINGS_LIMITS, type Settings, settingsChange } from "./core/settings";
@@ -74,7 +75,7 @@ type EraseAction = {
   doneKey: MessageKey;
 };
 
-type StatMetric = {
+type StatisticsMetric = {
   labelKey: MessageKey;
   value: string;
 };
@@ -106,20 +107,20 @@ function createElementWithClass<ElementType extends keyof HTMLElementTagNameMap>
 }
 
 function createIcon(name: IconName): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
-  const use = document.createElementNS(SVG_NAMESPACE, "use");
+  const iconElement = document.createElementNS(VECTOR_GRAPHICS_NAMESPACE, "svg");
+  const useElement = document.createElementNS(VECTOR_GRAPHICS_NAMESPACE, "use");
 
-  svg.setAttribute("class", "ic");
-  svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", `#i-${name}`);
-  svg.append(use);
+  iconElement.setAttribute("class", "ic");
+  iconElement.setAttribute("aria-hidden", "true");
+  useElement.setAttribute("href", `#i-${name}`);
+  iconElement.append(useElement);
 
-  return svg;
+  return iconElement;
 }
 
 const RECENT_DECISIONS_LIMIT = 20;
 const ERASE_CONFIRM_TIMEOUT_MS = 5000;
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const VECTOR_GRAPHICS_NAMESPACE = "http://www.w3.org/2000/svg";
 
 const REASON_MESSAGE_KEYS: Record<DecisionReason, MessageKey> = {
   fresh: "reasonFresh",
@@ -385,17 +386,13 @@ function renderDurationField(field: DurationField, milliseconds: number) {
 }
 
 function renderSettings(currentSettings: Settings) {
-  renderNumberField(thresholdField, currentSettings.thresholdPercentage);
-  renderNumberField(windowCountField, currentSettings.windowCount);
-  renderNumberField(attemptsField, currentSettings.maxSkipAttempts);
-  renderDurationField(cooldownField, currentSettings.cooldownMs);
-  renderDurationField(windowLengthField, currentSettings.windowMs);
-
   for (const field of numberFields) {
+    renderNumberField(field, currentSettings[field.setting]);
     renderFieldError(field.input, field.error, true);
   }
 
   for (const field of durationFields) {
+    renderDurationField(field, currentSettings[field.setting]);
     renderFieldError(field.input, field.error, true);
   }
 }
@@ -419,6 +416,18 @@ function createDayHeading(label: string): HTMLLIElement {
   return heading;
 }
 
+function createTitleAndId(title: string, videoId: string, titleClassName: string, idClassName: string): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+
+  fragment.append(createElementWithClass("div", titleClassName, title || videoId));
+
+  if (title !== "") {
+    fragment.append(createElementWithClass("div", idClassName, videoId));
+  }
+
+  return fragment;
+}
+
 function createDecisionRow(event: DecisionLogEvent, titleByVideoId: Record<string, string>): HTMLLIElement {
   const title = titleByVideoId[event.videoId] ?? "";
   const isPlay = event.action === "play";
@@ -429,12 +438,7 @@ function createDecisionRow(event: DecisionLogEvent, titleByVideoId: Record<strin
   const actionText = createElementWithClass("span", "", translate(isPlay ? "decisionPlayed" : "decisionSkipped"));
 
   row.className = "pa-dec";
-  main.append(createElementWithClass("div", "pa-dec-title", title || event.videoId));
-
-  if (title !== "") {
-    main.append(createElementWithClass("div", "pa-dec-id", event.videoId));
-  }
-
+  main.append(createTitleAndId(title, event.videoId, "pa-dec-title", "pa-dec-id"));
   action.append(createIcon(isPlay ? "play" : "skip"), actionText);
   side.append(
     action,
@@ -473,38 +477,40 @@ function totalBlocked(blocked: Partial<Record<DecisionReason, number>>): number 
 }
 
 function formatBlockedReasons(blocked: Partial<Record<DecisionReason, number>>): string {
-  return DECISION_REASONS.flatMap((reason) => {
+  const reasonCounts = DECISION_REASONS.flatMap((reason) => {
     const count = blocked[reason] ?? 0;
 
     if (count === 0) {
       return [];
     }
 
-    return [`${translate(REASON_MESSAGE_KEYS[reason])} ${count}`];
-  }).join(", ");
+    return [translate("reasonCount", [translate(REASON_MESSAGE_KEYS[reason]), String(count)])];
+  });
+
+  return joinLocalized(reasonCounts, translate);
 }
 
 function formatDailyBlocked(blocked: Partial<Record<DecisionReason, number>>): string {
   const blockedTotal = totalBlocked(blocked);
 
   if (blockedTotal === 0) {
-    return `${translate("statSkipped")}: ${translate("dailyNone")}`;
+    return translate("dailySkippedNone", [translate("statSkipped"), translate("dailyNone")]);
   }
 
-  return `${translate("statSkipped")}: ${blockedTotal} (${formatBlockedReasons(blocked)})`;
+  return translate("dailySkippedReasons", [translate("statSkipped"), String(blockedTotal), formatBlockedReasons(blocked)]);
 }
 
-function statMetrics(trackStatistics: TrackStatistics): StatMetric[] {
+function statisticsMetrics(trackStatistics: TrackStatistics): StatisticsMetric[] {
   return [
     { labelKey: "statAttempts", value: String(trackStatistics.attempts) },
     { labelKey: "statSkipped", value: String(trackStatistics.blocked) },
     { labelKey: "statPlayed", value: String(trackStatistics.played) },
-    { labelKey: "statHeard", value: `${formatPercentage(trackStatistics.maxWatchedPercentage, activeLocale)}%` },
-    { labelKey: "statListened", value: formatListened(trackStatistics.listenedSeconds) },
+    { labelKey: "statHeard", value: formatPercentage(trackStatistics.maxWatchedPercentage, activeLocale, translate) },
+    { labelKey: "statListened", value: formatListened(trackStatistics.listenedSeconds, translate) },
   ];
 }
 
-function createMetric(metric: StatMetric): HTMLSpanElement {
+function createMetric(metric: StatisticsMetric): HTMLSpanElement {
   const element = createElementWithClass("span", "pa-metric");
 
   element.append(createElementWithClass("span", "", translate(metric.labelKey)), createElementWithClass("b", "", metric.value));
@@ -516,15 +522,15 @@ function formatDailyCounts(attempts: number, played: number): string {
   const attemptsText = formatPlural("attemptCount", attempts, activeLocale, translate);
   const playsText = formatPlural("playCount", played, activeLocale, translate);
 
-  return `${attemptsText} · ${playsText}`;
+  return translate("dailyCounts", [attemptsText, playsText]);
 }
 
 function formatDailyDetails(record: DailyTrackStatistics): string {
   const blockedText = formatDailyBlocked(record.blocked);
-  const heardText = `${translate("statHeard")} ${formatPercentage(record.maxWatchedPercentage, activeLocale)}%`;
-  const listenedText = `${translate("statListened")} ${formatListened(record.listenedSeconds)}`;
+  const heardText = translate("statHeardValue", [translate("statHeard"), formatPercentage(record.maxWatchedPercentage, activeLocale, translate)]);
+  const listenedText = translate("statListenedValue", [translate("statListened"), formatListened(record.listenedSeconds, translate)]);
 
-  return `${blockedText} · ${heardText} · ${listenedText}`;
+  return translate("dailyDetails", [blockedText, heardText, listenedText]);
 }
 
 function createDailyRow(record: DailyTrackStatistics): HTMLDivElement {
@@ -551,19 +557,18 @@ function createTrackStatisticsItem(trackStatistics: TrackStatistics, dailyRecord
   const head = createElementWithClass("span", "pa-stat-head");
   const chevron = createIcon("chevron");
   const metrics = createElementWithClass("span", "pa-stat-metrics");
-  const days = createElementWithClass("span", "pa-stat-days", `${translate("statDays")}: ${formatDayList(trackStatistics.days, activeLocale)}`);
+  const days = createElementWithClass(
+    "span",
+    "pa-stat-days",
+    translate("statDaysLine", [translate("statDays"), formatDayList(trackStatistics.days, activeLocale, translate)]),
+  );
   const daily = createElementWithClass("div", "pa-daily");
 
   details.open = isOpen;
-  head.append(createElementWithClass("span", "pa-stat-title", trackStatistics.title || trackStatistics.videoId));
-
-  if (trackStatistics.title !== "") {
-    head.append(createElementWithClass("span", "pa-stat-id", trackStatistics.videoId));
-  }
-
+  head.append(createTitleAndId(trackStatistics.title, trackStatistics.videoId, "pa-stat-title", "pa-stat-id"));
   chevron.classList.add("pa-stat-chev");
 
-  for (const metric of statMetrics(trackStatistics)) {
+  for (const metric of statisticsMetrics(trackStatistics)) {
     metrics.append(createMetric(metric));
   }
 
