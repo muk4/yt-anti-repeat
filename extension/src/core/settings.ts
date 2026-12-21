@@ -1,3 +1,4 @@
+import { toMilliseconds } from "./duration";
 import { isFiniteNumber, isRecord } from "./guards";
 
 export type Settings = {
@@ -16,9 +17,6 @@ export type NumberRange = {
   max: number;
 };
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-
 export const SETTINGS_LIMITS: Record<NumberSetting, NumberRange> = {
   thresholdPercentage: { min: 1, max: 100 },
   cooldownMs: { min: 0, max: Number.MAX_SAFE_INTEGER },
@@ -30,9 +28,9 @@ export const SETTINGS_LIMITS: Record<NumberSetting, NumberRange> = {
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
   thresholdPercentage: 80,
-  cooldownMs: 48 * HOUR_MS,
-  windowCount: 1,
-  windowMs: 14 * DAY_MS,
+  cooldownMs: toMilliseconds({ amount: 1, unit: "w" }),
+  windowCount: 2,
+  windowMs: toMilliseconds({ amount: 1, unit: "mo" }),
   maxSkipAttempts: 3,
 };
 

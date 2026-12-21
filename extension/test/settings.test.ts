@@ -7,18 +7,18 @@ describe("DEFAULT_SETTINGS", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       enabled: true,
       thresholdPercentage: 80,
-      cooldownMs: 48 * 60 * 60 * 1000,
-      windowCount: 1,
-      windowMs: 14 * 24 * 60 * 60 * 1000,
+      cooldownMs: 7 * 24 * 60 * 60 * 1000,
+      windowCount: 2,
+      windowMs: 30 * 24 * 60 * 60 * 1000,
       maxSkipAttempts: 3,
     });
   });
 
   it("expresses the default cooldown and window in whole time units", () => {
-    expect(toMilliseconds({ amount: 2, unit: "d" })).toBe(DEFAULT_SETTINGS.cooldownMs);
-    expect(toMilliseconds({ amount: 2, unit: "w" })).toBe(DEFAULT_SETTINGS.windowMs);
-    expect(fromMilliseconds(DEFAULT_SETTINGS.cooldownMs)).toEqual({ amount: 2, unit: "d" });
-    expect(fromMilliseconds(DEFAULT_SETTINGS.windowMs)).toEqual({ amount: 2, unit: "w" });
+    expect(toMilliseconds({ amount: 1, unit: "w" })).toBe(DEFAULT_SETTINGS.cooldownMs);
+    expect(toMilliseconds({ amount: 1, unit: "mo" })).toBe(DEFAULT_SETTINGS.windowMs);
+    expect(fromMilliseconds(DEFAULT_SETTINGS.cooldownMs)).toEqual({ amount: 1, unit: "w" });
+    expect(fromMilliseconds(DEFAULT_SETTINGS.windowMs)).toEqual({ amount: 1, unit: "mo" });
   });
 });
 
