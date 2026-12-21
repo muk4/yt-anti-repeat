@@ -105,6 +105,10 @@ Covers PRs, comments, issues, commits, docs.
 
 Issues live in GitHub Issues (`muk4/yt-anti-repeat`, through the `gh` CLI). Details in `docs/agents/issue-tracker.md`.
 
+### Issue attachments
+
+Attach images and videos to issues, pull requests, and comments with the `gh` CLI `--attach` flag instead of committing them to the repository. Host other files shared through an issue, such as HTML mockups, as gists and link them from the issue.
+
 ### Triage labels
 
 Five default triage roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Details in `docs/agents/triage-labels.md`.
